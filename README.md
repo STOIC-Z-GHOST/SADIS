@@ -12,4 +12,3 @@ Next.js + Drizzle + Neon + Chapa. This drop = booking core (pricing, availabilit
 
 Endpoints: `GET /api/quote?room=deluxe&in=2027-01-24&out=2027-01-27`, `POST /api/bookings` (returns `checkoutUrl`), `POST /api/chapa/webhook`.
 Rule: the server computes every price and always re-verifies with Chapa before marking a booking paid. Unpaid holds last 30 minutes.
-# SADIS
