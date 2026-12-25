@@ -7,7 +7,7 @@ export default function AdminNav() {
   const link = (href: string, t: string) => <Link href={href} className={path === href ? "on" : ""}>{t}</Link>;
   return (
     <nav className="anav" aria-label="Staff">
-      {link("/admin", "Reservations")}{link("/admin/rates", "Rates & rooms")}
+      {link("/admin", "Reservations")}{link("/admin/rates", "Rates & rooms")}{link("/admin/offers", "Offers")}
       <button onClick={async () => { await fetch("/api/admin/logout", { method: "POST" }); router.push("/admin/login"); router.refresh(); }}>Sign out</button>
     </nav>
   );

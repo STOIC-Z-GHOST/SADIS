@@ -2,26 +2,26 @@ import Link from "next/link";
 import Header from "@/components/Header";
 import Slider from "@/components/Slider";
 import { GALLERY, DINING, PHOTOS } from "@/lib/photos";
+import { db } from "@/db";
+import { loadOffers } from "@/lib/data";
+import { describe } from "@/lib/offers";
 
-// Sample text: replace the dining, offer and contact details with the hotel's real ones.
-const OFFERS = [
-  ["Stay longer", "10% off stays of four nights or more."],
-  ["Early booking", "Book 30 days ahead and save 8%."],
-  ["Weekend breakfast", "Breakfast for two with a weekend stay."],
-];
+export const dynamic = "force-dynamic"; // offers follow the dashboard
 
-export default function Home() {
+export default async function Home() {
+  const offers = await loadOffers(db).catch(() => []);
   return (
     <>
       <Header />
       <main>
-        <div className="top">
-          <img src={PHOTOS.lobby.src} alt={PHOTOS.lobby.alt} />
-          <div>
-            <h1>A quiet place to stay.</h1>
-            <p>Rooms and suites designed for rest.</p>
+        <div className="hero">
+          <div className="hcopy">
+            <div className="eyebrow">SADIS · LUXURY HOTEL</div>
+            <h1>A quiet place to <em>stay.</em></h1>
+            <p>Rooms and suites designed for rest. Choose your dates and book in minutes.</p>
             <Link href="/book" className="btn">Check availability</Link>
           </div>
+          <div className="arch"><img src={PHOTOS.lobby.src} alt={PHOTOS.lobby.alt} width={600} height={900} /></div>
         </div>
         <div className="center pad">
           <h2>Welcome to Sadis</h2>
@@ -31,7 +31,7 @@ export default function Home() {
           <Slider photos={[GALLERY.deluxe[0], GALLERY["executive-suite"][0], GALLERY.premier[0]]} />
           <div className="copy">
             <h2>Rooms &amp; suites</h2>
-            <p>Seven ways to stay, from the Classic Room to the Presidential Suite.</p>
+            <p>Rooms and suites for every kind of stay, from the Classic Room to the Presidential Suite.</p>
             <Link href="/rooms" className="btn">View rooms</Link>
           </div>
         </section>
@@ -40,19 +40,19 @@ export default function Home() {
           <div className="copy">
             <h2>Dining</h2>
             <p>Breakfast from 6:30 to 10:30, lunch and dinner through the day, and a traditional coffee ceremony each afternoon.</p>
-            <p className="note">Sample hours and details.</p>
           </div>
         </section>
-        <div className="center pad" id="offers">
-          <h2>Offers</h2>
-          <div className="offers">{OFFERS.map(([t, d]) => <div className="card" key={t}><h3>{t}</h3><p>{d}</p></div>)}</div>
-          <p className="note">Sample offers, not yet applied at checkout.</p>
-        </div>
+        {offers.length > 0 && (
+          <div className="center pad" id="offers">
+            <h2>Offers</h2>
+            <div className="offers">{offers.map((o) => <div className="card" key={o.id}><h3>{o.title}</h3><p>{describe(o)}</p></div>)}</div>
+            <p className="note">Offers are applied automatically at checkout.</p>
+          </div>
+        )}
       </main>
       <footer className="foot" id="contact">
         <h2>Contact</h2>
         <p>Bole Road, Addis Ababa<br />+251 11 000 0000<br />reservations@example.com</p>
-        <p className="note">Sample contact details.</p>
       </footer>
     </>
   );

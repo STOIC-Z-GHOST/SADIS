@@ -1,35 +1,34 @@
 import Link from "next/link";
 import Header from "@/components/Header";
 import Slider from "@/components/Slider";
-import { GALLERY } from "@/lib/photos";
+import { galleryFor } from "@/lib/photos";
 import { db } from "@/db";
-import { roomTypes } from "@/db/schema";
+import { orderedRoomTypes } from "@/lib/data";
 import { etb } from "@/lib/fmt";
-import { ROOM_DEFS } from "../../../scripts/rooms";
 
-export const dynamic = "force-dynamic"; // prices follow the dashboard
+export const dynamic = "force-dynamic"; // names, descriptions and prices follow the dashboard
 
 export default async function Rooms() {
-  // If the database is unreachable the page still shows, just without prices.
-  const rows = await db.select({ slug: roomTypes.slug, rate: roomTypes.baseRate }).from(roomTypes).catch(() => []);
-  const rates = new Map(rows.map((x) => [x.slug, x.rate]));
+  // If the database is unreachable the page still loads, just without rooms.
+  const rooms = await orderedRoomTypes(db).catch(() => []);
   return (
     <>
       <Header />
       <main>
         <h1 className="center">Rooms &amp; suites</h1>
-        {ROOM_DEFS.map((r, i) => (
+        {rooms.map((r, i) => (
           <section className={`split${i % 2 ? " flip" : ""}`} key={r.slug}>
-            <Slider photos={GALLERY[r.slug]} />
+            <Slider photos={galleryFor(r.slug, r.name, r.photo)} />
             <div className="copy">
               <h2>{r.name}</h2>
-              <p>{r.blurb}</p>
+              {r.blurb && <p>{r.blurb}</p>}
               <p className="note">{r.bedChoice ? "King or Twin" : "King"}</p>
-              {rates.has(r.slug) && <p><b className="price">From {etb(rates.get(r.slug)!)}</b> / night<br /><span className="note">Before taxes and fees.</span></p>}
+              <p><b className="price">From {etb(r.baseRate)}</b> / night<br /><span className="note">Before taxes and fees.</span></p>
               <Link href={`/book?room=${r.slug}`} className="btn">Check availability</Link>
             </div>
           </section>
         ))}
+        {!rooms.length && <p className="center pad note">Rooms are not available right now. Please check back soon.</p>}
       </main>
     </>
   );

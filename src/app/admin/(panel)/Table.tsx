@@ -3,7 +3,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { etb, stay } from "@/lib/fmt";
 
-export type Row = { id: string; ref: string; name: string; email: string; phone: string | null; room: string; checkIn: string; checkOut: string; guests: number; bed: string | null; breakfast: boolean; total: number; status: string; notes: string | null; emailed: boolean };
+export type Row = { id: string; ref: string; name: string; email: string; phone: string | null; room: string; checkIn: string; checkOut: string; guests: number; bed: string | null; breakfast: boolean; total: number; status: string; notes: string | null; emailed: boolean; offers: string | null };
 const LABEL: Record<string, [string, string]> = { paid: ["Paid", "#2f6b3a"], pending: ["Awaiting payment", "#8a5a00"], review: ["Needs review", "#9C3F22"], cancelled: ["Cancelled", "#6a5646"], expired: ["Expired", "#6a5646"] };
 
 export default function Table({ rows }: { rows: Row[] }) {
@@ -42,7 +42,7 @@ export default function Table({ rows }: { rows: Row[] }) {
               <tr key={r.id}>
                 <td>{r.ref}</td>
                 <td>{r.name}<div className="sm">{r.email}{r.phone ? ` · ${r.phone}` : ""}</div>{r.notes && <div className="sm">Note: {r.notes}</div>}</td>
-                <td>{r.room}<div className="sm">{r.guests} {r.guests === 1 ? "guest" : "guests"} · {r.bed ? `${r.bed === "twin" ? "Twin" : "King"} (requested)` : "King"} · {r.breakfast ? "Breakfast" : "No breakfast"}</div></td>
+                <td>{r.room}<div className="sm">{r.guests} {r.guests === 1 ? "guest" : "guests"} · {r.bed ? `${r.bed === "twin" ? "Twin" : "King"} (requested)` : "King"} · {r.breakfast ? "Breakfast" : "No breakfast"}</div>{r.offers && <div className="sm">Offers: {r.offers}</div>}</td>
                 <td>{stay(r.checkIn, r.checkOut)}</td>
                 <td className="chip" style={{ color: LABEL[r.status][1] }}>{LABEL[r.status][0]}{r.status === "paid" && <div className="sm" style={{ fontWeight: 400 }}>{r.emailed ? "Email sent" : "Email not sent"}</div>}</td>
                 <td>{etb(r.total)}</td>

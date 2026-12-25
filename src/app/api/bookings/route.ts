@@ -5,7 +5,7 @@ import { eq, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { bookings, roomTypes } from "@/db/schema";
 import { quote } from "@/lib/pricing";
-import { loadSeasonRates, maxBooked, todayInAddis } from "@/lib/data";
+import { loadOffers, loadSeasonRates, maxBooked, todayInAddis } from "@/lib/data";
 import { initialize } from "@/lib/chapa";
 
 const date = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
@@ -26,11 +26,11 @@ export async function POST(req: Request) {
   // Price is always computed here from the database; the browser never sends an amount.
   const result = await db.transaction(async (tx) => {
     const [rt] = await tx.select().from(roomTypes).where(eq(roomTypes.slug, b.room));
-    if (!rt) return { error: "Unknown room", status: 404 as const };
+    if (!rt || !rt.active) return { error: "Unknown room", status: 404 as const };
     await tx.execute(sql`select pg_advisory_xact_lock(${rt.id})`); // one booking at a time per room type
     let price;
     try {
-      price = quote(b.checkIn, b.checkOut, rt.baseRate, await loadSeasonRates(tx, rt.id), Number(process.env.TAX_RATE ?? 0.18), { guests: b.guests, breakfastRate: b.breakfast ? rt.breakfastRate : 0 });
+      price = quote(b.checkIn, b.checkOut, rt.baseRate, await loadSeasonRates(tx, rt.id), Number(process.env.TAX_RATE ?? 0.18), { guests: b.guests, breakfastRate: b.breakfast ? rt.breakfastRate : 0 }, { today: todayInAddis(), offers: await loadOffers(tx) });
     } catch (e) {
       return { error: (e as Error).message, status: 400 as const };
     }
@@ -39,7 +39,7 @@ export async function POST(req: Request) {
     const [row] = await tx.insert(bookings).values({
       ref: ref(), txRef: `sadis-${randomUUID()}`, roomTypeId: rt.id, checkIn: b.checkIn, checkOut: b.checkOut,
       guests: b.guests, firstName: b.firstName, lastName: b.lastName, email: b.email, phone: b.phone, notes: b.notes,
-      total: price.total, bedType: rt.bedChoice ? (b.bed ?? "king") : null, breakfast: !!b.breakfast && rt.breakfastRate > 0, holdExpiresAt: new Date(Date.now() + HOLD_MINUTES * 60_000),
+      total: price.total, offers: price.applied.length ? price.applied.map((a) => a.title).join(", ") : null, bedType: rt.bedChoice ? (b.bed ?? "king") : null, breakfast: !!b.breakfast && rt.breakfastRate > 0, holdExpiresAt: new Date(Date.now() + HOLD_MINUTES * 60_000),
     }).returning();
     return { row };
   });

@@ -1,5 +1,6 @@
 import { asc, eq, sql } from "drizzle-orm";
-import { roomTypes, seasonRates, seasons } from "@/db/schema";
+import type { Offer } from "./offers";
+import { offers, roomTypes, seasonRates, seasons } from "@/db/schema";
 import type { Db } from "@/db";
 import type { SeasonRate } from "./pricing";
 
@@ -39,4 +40,9 @@ export async function bookedByNight(d: Db, roomTypeId: number, from: string, to:
   return Object.fromEntries((r.rows as { d: string; c: number }[]).map((x) => [x.d, x.c])) as Record<string, number>;
 }
 
-export const orderedRoomTypes = (d: Db) => d.select().from(roomTypes).orderBy(asc(roomTypes.sort), asc(roomTypes.id));
+// Guests only see active rooms; staff screens pass all = true.
+export const orderedRoomTypes = (d: Db, all = false) =>
+  d.select().from(roomTypes).where(all ? undefined : eq(roomTypes.active, true)).orderBy(asc(roomTypes.sort), asc(roomTypes.id));
+
+export const loadOffers = (d: Db): Promise<Offer[]> =>
+  d.select().from(offers).where(eq(offers.active, true)).orderBy(asc(offers.sort), asc(offers.id));

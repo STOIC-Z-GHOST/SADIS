@@ -5,7 +5,7 @@ import Header from "@/components/Header";
 import { etb, stay } from "@/lib/fmt";
 import { PHOTOS } from "@/lib/photos";
 
-type R = { slug: string; name: string; blurb: string; bedChoice: boolean; breakfastRate: number; nights: number; roomsTotal: number; avgRate: number; available: boolean };
+type R = { photo: string | null; totalNoBf: number; totalBf: number; offers: string[]; bfOffers: string[]; freeBfGuests: number; slug: string; name: string; blurb: string; bedChoice: boolean; breakfastRate: number; nights: number; roomsTotal: number; avgRate: number; available: boolean };
 type Opt = { bed: "king" | "twin"; bf: boolean };
 
 function Select() {
@@ -19,15 +19,14 @@ function Select() {
   const [sel, setSel] = useState<string | undefined>(q.get("room") ?? undefined);
 
   useEffect(() => {
-    fetch(`/api/rooms?in=${from}&out=${to}`).then((r) => r.json()).then((j) => (j.error ? setErr(j.error) : (setRooms(j.rooms), setTaxRate(j.taxRate))));
-  }, [from, to]);
+    fetch(`/api/rooms?in=${from}&out=${to}&guests=${guests}`).then((r) => r.json()).then((j) => (j.error ? setErr(j.error) : (setRooms(j.rooms), setTaxRate(j.taxRate))));
+  }, [from, to, guests]);
 
   const get = (s: string): Opt => opts[s] ?? { bed: "king", bf: false };
   const set = (s: string, p: Partial<Opt>) => { setOpts({ ...opts, [s]: { ...get(s), ...p } }); };
   const chosen = rooms?.find((r) => r.slug === sel && r.available);
   const o = chosen ? get(chosen.slug) : undefined;
-  const bfCost = chosen && o?.bf ? chosen.breakfastRate * guests * chosen.nights : 0;
-  const total = chosen ? Math.round((chosen.roomsTotal + bfCost) * (1 + taxRate)) : 0;
+  const total = chosen ? (o?.bf ? chosen.totalBf : chosen.totalNoBf) : 0; // offers already applied by the server
   const nights = rooms?.[0]?.nights ?? 0;
 
   return (
@@ -48,17 +47,16 @@ function Select() {
             const on = sel === r.slug, op = get(r.slug);
             return (
               <article key={r.slug} className={`rc${on ? " on" : ""}`}>
-                <div className="pic">{PHOTOS[r.slug] && <img src={PHOTOS[r.slug].src} alt={PHOTOS[r.slug].alt} loading={i < 2 ? "eager" : "lazy"} />}</div>
+                <div className="pic">{(r.photo || PHOTOS[r.slug]) && <img src={r.photo ?? PHOTOS[r.slug].src} alt={r.photo ? r.name : PHOTOS[r.slug].alt} loading={i < 2 ? "eager" : "lazy"} />}</div>
                 <div className="rb">
                   <h2 style={{ fontSize: 22 }}>{r.name}</h2>
                   {r.blurb && <div style={{ fontSize: 14, color: "#4a3b30", lineHeight: 1.4 }}>{r.blurb}</div>}
+                  {r.offers.length > 0 && <div className="note good">Offer applied: {r.offers.join(", ")}</div>}
                   <div className="seg" role="group" aria-label={`Bed type, ${r.name}`}>BED&nbsp;
                     {r.bedChoice ? (["king", "twin"] as const).map((b) => <button key={b} aria-pressed={op.bed === b} onClick={() => set(r.slug, { bed: b })}>{b === "king" ? "King" : "Twin"}</button>)
                       : <span style={{ color: "var(--ink)", fontSize: 14, letterSpacing: 0 }}>King</span>}
                   </div>
-                  {r.breakfastRate > 0 && (
-                    <label className="ck"><input type="checkbox" checked={op.bf} onChange={(e) => set(r.slug, { bf: e.target.checked })} />Add breakfast <span className="note" style={{ fontSize: 14 }}>+{etb(r.breakfastRate)} / guest / night</span></label>
-                  )}
+                  {r.breakfastRate > 0 && (<><label className="ck"><input type="checkbox" checked={op.bf} onChange={(e) => set(r.slug, { bf: e.target.checked })} />Add breakfast <span className="note" style={{ fontSize: 14 }}>+{etb(r.breakfastRate)} / guest / night</span></label>{r.freeBfGuests > 0 && <div className="note good">Free for up to {r.freeBfGuests} guests with your weekend stay.</div>}</>)}
                   <div className="row" style={{ alignItems: "flex-end", marginTop: "auto" }}>
                     <div><div className="w">{r.available ? "FROM" : "SOLD OUT FOR THESE DATES"}</div>{r.available && <div style={{ font: "400 20px Fraunces,serif" }}>{r.avgRate.toLocaleString("en-US")} <span className="note">ETB / night</span></div>}</div>
                     <button className="pick" disabled={!r.available} onClick={() => setSel(r.slug)}>{on ? "Selected ✓" : "Select"}</button>

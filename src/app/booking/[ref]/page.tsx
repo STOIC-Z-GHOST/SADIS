@@ -35,6 +35,7 @@ export default async function Booking({ params }: { params: Promise<{ ref: strin
             <div className="row"><span>Room</span><span>{room}</span></div>
             <div className="row"><span>Bed</span><span>{b.bedType ? (b.bedType === "twin" ? "Twin (requested)" : "King (requested)") : "King"}</span></div>
             <div className="row"><span>Breakfast</span><span>{b.breakfast ? "Included" : "Not included"}</span></div>
+            {b.offers && <div className="row"><span>Offers</span><span>{b.offers}</span></div>}
             <div className="row"><span>Check-in</span><span>{long(b.checkIn)}</span></div>
             <div className="row"><span>Check-out</span><span>{long(b.checkOut)}</span></div>
             <div className="row" style={{ fontWeight: 500 }}><span>Total</span><span>{etb(b.total)}</span></div>

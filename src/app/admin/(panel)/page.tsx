@@ -18,7 +18,7 @@ export default async function Reservations() {
   const totalUnits = Number((await db.select({ n: sql<number>`coalesce(sum(units),0)::int` }).from(roomTypes))[0].n);
   const data: Row[] = rows.map(({ b, room }) => ({
     id: b.id, ref: b.ref, name: `${b.firstName} ${b.lastName}`, email: b.email, phone: b.phone, room, checkIn: b.checkIn, checkOut: b.checkOut,
-    guests: b.guests, bed: b.bedType, breakfast: b.breakfast, total: b.total, status: b.status, notes: b.notes, emailed: !!b.emailSentAt,
+    guests: b.guests, bed: b.bedType, breakfast: b.breakfast, total: b.total, status: b.status, notes: b.notes, emailed: !!b.emailSentAt, offers: b.offers,
   }));
   const tiles: [string, string | number][] = [["ARRIVALS TODAY", arrivals], ["DEPARTURES TODAY", departures], ["ROOMS OCCUPIED TONIGHT", totalUnits ? `${inHouse} of ${totalUnits}` : inHouse], ["NEED REVIEW", review]];
   return (

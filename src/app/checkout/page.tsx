@@ -4,7 +4,7 @@ import { useSearchParams } from "next/navigation";
 import Header from "@/components/Header";
 import { etb, stay } from "@/lib/fmt";
 
-type Quote = { nights: number; rooms: number; breakfast: number; subtotal: number; tax: number; taxRate: number; total: number; available: boolean; error?: string; room?: { name: string; bedChoice: boolean } };
+type Quote = { discount: number; applied: { kind: string; title: string; percent: number }[]; freeBfGuests: number; nights: number; rooms: number; breakfast: number; subtotal: number; tax: number; taxRate: number; total: number; available: boolean; error?: string; room?: { name: string; bedChoice: boolean } };
 
 function Checkout() {
   const q = useSearchParams();
@@ -61,7 +61,8 @@ function Checkout() {
               <div className="note" style={{ fontSize: 15 }}>{quote.room?.bedChoice ? `${bed === "king" ? "King" : "Twin"} bed (request)` : "King bed"}{bf ? " · Breakfast included" : ""} · <a href={`/rooms/select?in=${from}&out=${to}&guests=${guests}`} style={{ color: "var(--terra)" }}>Change</a></div>
               <div className="sum">
                 <div className="row"><span>Rooms</span><span>{etb(quote.rooms)}</span></div>
-                {bf && <div className="row"><span>Breakfast</span><span>{etb(quote.breakfast)}</span></div>}
+                {quote.discount > 0 && <div className="row good"><span>{quote.applied.filter((a) => a.kind !== "weekend_breakfast").map((a) => `${a.title} (−${a.percent}%)`).join(", ")}</span><span>−{etb(quote.discount)}</span></div>}
+                {bf && <div className="row"><span>Breakfast{quote.applied.some((a) => a.kind === "weekend_breakfast") ? ` (${quote.freeBfGuests} guests free)` : ""}</span><span>{etb(quote.breakfast)}</span></div>}
                 <div className="row"><span>Taxes &amp; fees ({Math.round(quote.taxRate * 100)}%)</span><span>{etb(quote.tax)}</span></div>
                 <div className="row" style={{ fontWeight: 500, fontSize: 18 }}><span>Total</span><span>{etb(quote.total)}</span></div>
               </div>

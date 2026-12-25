@@ -1,6 +1,7 @@
 import { pgTable, pgEnum, serial, text, integer, boolean, date, timestamp, uuid, primaryKey } from "drizzle-orm/pg-core";
 
 export const seasonKind = pgEnum("season_kind", ["high", "peak"]);
+export const offerKind = pgEnum("offer_kind", ["long_stay", "early_booking", "weekend_breakfast"]);
 export const bookingStatus = pgEnum("booking_status", ["pending", "paid", "review", "cancelled", "expired"]);
 
 // Low season = the room's baseRate. High/peak seasons override it on their dates.
@@ -13,6 +14,21 @@ export const roomTypes = pgTable("room_types", {
   blurb: text("blurb").notNull().default(""),
   breakfastRate: integer("breakfast_rate").notNull().default(0), // ETB per guest per night; 0 = not offered
   bedChoice: boolean("bed_choice").notNull().default(false), // guest can ask for King or Twin
+  sort: integer("sort").notNull().default(0),
+  active: boolean("active").notNull().default(true), // false = hidden from the website (rooms are hidden, never deleted)
+  photo: text("photo"), // optional cover photo: "/photos/x.webp" or an https link
+});
+
+export const offers = pgTable("offers", {
+  id: serial("id").primaryKey(),
+  kind: offerKind("kind").notNull(),
+  title: text("title").notNull(),
+  description: text("description").notNull().default(""), // blank = written automatically from the numbers
+  percent: integer("percent").notNull().default(0),
+  minNights: integer("min_nights").notNull().default(0),
+  daysAhead: integer("days_ahead").notNull().default(0),
+  freeGuests: integer("free_guests").notNull().default(0),
+  active: boolean("active").notNull().default(true),
   sort: integer("sort").notNull().default(0),
 });
 
@@ -53,6 +69,7 @@ export const bookings = pgTable("bookings", {
   notes: text("notes"),
   bedType: text("bed_type"), // "king" | "twin" request, null when the room has no bed choice
   breakfast: boolean("breakfast").notNull().default(false),
+  offers: text("offers"), // names of the offers applied to this booking
   emailSentAt: timestamp("email_sent_at", { withTimezone: true }), // set once the confirmation email went out
   total: integer("total").notNull(), // ETB, whole birr
   status: bookingStatus("status").notNull().default("pending"),

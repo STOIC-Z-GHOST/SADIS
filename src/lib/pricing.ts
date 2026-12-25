@@ -1,4 +1,6 @@
 // Pure pricing: no DB, easy to test. Dates are "YYYY-MM-DD" (hotel-local), nights = check-in..check-out-1.
+import type { Offer } from "./offers";
+
 export type Kind = "low" | "high" | "peak";
 export type SeasonRate = { startsOn: string; endsOn: string; priority: number; rate: number; kind?: "high" | "peak" };
 const DAY = 86_400_000;
@@ -10,7 +12,12 @@ export function seasonFor(date: string, seasons: SeasonRate[], baseRate: number)
   return hit ? { rate: hit.rate, kind: hit.kind ?? "high" } : { rate: baseRate, kind: "low" };
 }
 
-export function quote(checkIn: string, checkOut: string, baseRate: number, seasons: SeasonRate[], taxRate = 0, extras?: { guests: number; breakfastRate: number }) {
+// Offer rules: percent offers do not stack (the biggest applies, on the room charge). A "weekend" stay has a Friday or Saturday night.
+// Weekend breakfast makes breakfast free for up to N guests when the guest adds breakfast.
+export function quote(
+  checkIn: string, checkOut: string, baseRate: number, seasons: SeasonRate[], taxRate = 0,
+  extras?: { guests: number; breakfastRate: number }, ctx?: { today: string; offers: Offer[] },
+) {
   const nights = nightsBetween(checkIn, checkOut);
   if (!(nights > 0)) throw new Error("Check-out must be after check-in");
   const lines = Array.from({ length: nights }, (_, i) => {
@@ -18,8 +25,22 @@ export function quote(checkIn: string, checkOut: string, baseRate: number, seaso
     return { date, ...seasonFor(date, seasons, baseRate) };
   });
   const rooms = lines.reduce((t, l) => t + l.rate, 0);
-  const breakfast = extras ? extras.guests * nights * extras.breakfastRate : 0;
-  const subtotal = rooms + breakfast;
+  const offers = ctx?.offers ?? [];
+
+  const pct = offers
+    .filter((o) => o.percent > 0 && ((o.kind === "long_stay" && nights >= o.minNights) || (o.kind === "early_booking" && ctx && nightsBetween(ctx.today, checkIn) >= o.daysAhead)))
+    .sort((a, b) => b.percent - a.percent)[0];
+  const discount = pct ? Math.round((rooms * pct.percent) / 100) : 0;
+
+  const weekend = lines.some((l) => [5, 6].includes(new Date(l.date + "T00:00:00Z").getUTCDay()));
+  const bfOffer = weekend ? offers.filter((o) => o.kind === "weekend_breakfast" && o.freeGuests > 0).sort((a, b) => b.freeGuests - a.freeGuests)[0] : undefined;
+  const freeBfGuests = bfOffer?.freeGuests ?? 0;
+  const paidGuests = extras ? Math.max(0, extras.guests - freeBfGuests) : 0;
+  const breakfast = extras ? paidGuests * nights * extras.breakfastRate : 0;
+  const bfSaving = extras && bfOffer && extras.breakfastRate > 0 ? (extras.guests - paidGuests) * nights * extras.breakfastRate : 0;
+
+  const applied = [pct, bfSaving > 0 ? bfOffer : undefined].filter((o): o is Offer => !!o).map((o) => ({ id: o.id, kind: o.kind, title: o.title, percent: o.percent }));
+  const subtotal = rooms - discount + breakfast;
   const tax = Math.round(subtotal * taxRate);
-  return { nights, lines, rooms, breakfast, subtotal, tax, taxRate, total: subtotal + tax };
+  return { nights, lines, rooms, discount, breakfast, subtotal, tax, taxRate, total: subtotal + tax, applied, freeBfGuests };
 }

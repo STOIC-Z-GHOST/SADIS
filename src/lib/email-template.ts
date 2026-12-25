@@ -2,7 +2,7 @@ import { etb, long } from "./fmt";
 
 export type ConfirmationData = {
   ref: string; firstName: string; room: string; bedType: string | null; breakfast: boolean; checkIn: string; checkOut: string;
-  guests: number; total: number; link: string; checkInTime?: string; checkOutTime?: string; phone?: string; email?: string;
+  guests: number; total: number; link: string; offers?: string; checkInTime?: string; checkOutTime?: string; phone?: string; email?: string;
 };
 
 export const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
@@ -13,6 +13,7 @@ export function renderConfirmation(d: ConfirmationData) {
     ["Room", d.room],
     ["Bed", d.bedType ? `${d.bedType === "twin" ? "Twin" : "King"} (requested)` : "King"],
     ["Breakfast", d.breakfast ? "Included" : "Not included"],
+    ...(d.offers ? ([["Offers", d.offers]] as [string, string][]) : []),
     ["Check-in", long(d.checkIn) + (d.checkInTime ? `, from ${d.checkInTime}` : "")],
     ["Check-out", long(d.checkOut) + (d.checkOutTime ? `, by ${d.checkOutTime}` : "")],
     ["Guests", String(d.guests)],

@@ -4,7 +4,6 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import Header from "@/components/Header";
 import { etb, stay } from "@/lib/fmt";
-import { ROOM_DEFS } from "../../../scripts/rooms";
 
 type Day = { date: string; rate: number; kind: "low" | "high" | "peak"; soldOut: boolean; past: boolean };
 type Avail = { any: boolean; from: number; total?: number };
@@ -13,8 +12,9 @@ const nowMonth = () => new Date(Date.now() + 3 * 3600e3).toISOString().slice(0, 
 
 function Book() {
   const router = useRouter();
-  const room = ROOM_DEFS.find((r) => r.slug === useSearchParams().get("room"));
-  const slug = room?.slug ?? "";
+  const params = useSearchParams();
+  const slug = params.get("room") ?? "";
+  const [room, setRoom] = useState<{ slug: string; name: string }>();
   const [month, setMonth] = useState(nowMonth());
   const [days, setDays] = useState<Day[]>([]);
   const [from, setFrom] = useState<string>();
@@ -24,7 +24,7 @@ function Book() {
 
   useEffect(() => {
     let live = true;
-    fetch(`/api/calendar?month=${month}&room=${slug}`).then((r) => r.json()).then((j) => live && setDays(j.days ?? []));
+    fetch(`/api/calendar?month=${month}&room=${slug}`).then((r) => r.json()).then((j) => { if (live) { setDays(j.days ?? []); setRoom(j.room ?? undefined); } });
     return () => { live = false; };
   }, [month, slug]);
 

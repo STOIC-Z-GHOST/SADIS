@@ -9,6 +9,7 @@ export async function GET(req: Request) {
   const [month, room] = [q.get("month") ?? "", q.get("room")];
   if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(month)) return NextResponse.json({ error: "Invalid month" }, { status: 400 });
   const types = (await orderedRoomTypes(db)).filter((t) => !room || t.slug === room);
+  if (room && !types.length) return NextResponse.json({ error: "Unknown room", days: [], room: null }, { status: 404 });
   const [y, m] = [Number(month.slice(0, 4)), Number(month.slice(5))];
   const last = new Date(Date.UTC(y, m, 0)).getUTCDate();
   const [from, to] = [`${month}-01`, `${month}-${String(last).padStart(2, "0")}`];
@@ -20,5 +21,5 @@ export async function GET(req: Request) {
     const cheapest = (open.length ? open : per).map((p) => seasonFor(date, p.seasons, p.rt.baseRate)).sort((a, b) => a.rate - b.rate)[0];
     return { date, rate: cheapest?.rate ?? 0, kind: cheapest?.kind ?? "low", soldOut: per.length > 0 && open.length === 0, past: date < today };
   });
-  return NextResponse.json({ days });
+  return NextResponse.json({ days, room: room ? { slug: types[0].slug, name: types[0].name } : null });
 }
