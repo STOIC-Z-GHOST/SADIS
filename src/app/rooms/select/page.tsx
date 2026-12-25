@@ -16,7 +16,7 @@ function Select() {
   const [taxRate, setTaxRate] = useState(0.18);
   const [err, setErr] = useState("");
   const [opts, setOpts] = useState<Record<string, Opt>>({});
-  const [sel, setSel] = useState<string>();
+  const [sel, setSel] = useState<string | undefined>(q.get("room") ?? undefined);
 
   useEffect(() => {
     fetch(`/api/rooms?in=${from}&out=${to}`).then((r) => r.json()).then((j) => (j.error ? setErr(j.error) : (setRooms(j.rooms), setTaxRate(j.taxRate))));
@@ -24,7 +24,7 @@ function Select() {
 
   const get = (s: string): Opt => opts[s] ?? { bed: "king", bf: false };
   const set = (s: string, p: Partial<Opt>) => { setOpts({ ...opts, [s]: { ...get(s), ...p } }); };
-  const chosen = rooms?.find((r) => r.slug === sel);
+  const chosen = rooms?.find((r) => r.slug === sel && r.available);
   const o = chosen ? get(chosen.slug) : undefined;
   const bfCost = chosen && o?.bf ? chosen.breakfastRate * guests * chosen.nights : 0;
   const total = chosen ? Math.round((chosen.roomsTotal + bfCost) * (1 + taxRate)) : 0;
@@ -38,7 +38,7 @@ function Select() {
         <h1>Rooms &amp; suites</h1>
         <div className="card" style={{ marginTop: 20, padding: "14px 20px", flexDirection: "row", justifyContent: "space-between", alignItems: "center", fontSize: 15 }}>
           <span><b style={{ fontWeight: 500 }}>{from && to && stay(from, to)}</b> · {nights} {nights === 1 ? "night" : "nights"} · {guests} {guests === 1 ? "guest" : "guests"}</span>
-          <a href="/rooms" style={{ color: "var(--terra)", fontWeight: 500 }}>Change dates</a>
+          <a href="/book" style={{ color: "var(--terra)", fontWeight: 500 }}>Change dates</a>
         </div>
         <div className="note" style={{ marginTop: 8 }}>Rates are per night. Taxes &amp; fees ({Math.round(taxRate * 100)}%) are added at checkout.</div>
         {err && <div className="err" role="alert" style={{ marginTop: 16 }}>{err}</div>}

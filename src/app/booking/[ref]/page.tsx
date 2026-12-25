@@ -39,7 +39,7 @@ export default async function Booking({ params }: { params: Promise<{ ref: strin
             <div className="row"><span>Check-out</span><span>{long(b.checkOut)}</span></div>
             <div className="row" style={{ fontWeight: 500 }}><span>Total</span><span>{etb(b.total)}</span></div>
           </div>
-          {(b.status === "expired" || b.status === "cancelled") && <a className="btn" href="/rooms">Choose new dates</a>}
+          {(b.status === "expired" || b.status === "cancelled") && <a className="btn" href="/book">Choose new dates</a>}
         </section>
       </main>
     </>

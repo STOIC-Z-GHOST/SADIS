@@ -5,9 +5,10 @@ import { bookedByNight, loadSeasonRates, orderedRoomTypes, todayInAddis } from "
 
 // One calendar for the whole hotel: cheapest nightly rate, season colour, and "booked" only when every room type is full.
 export async function GET(req: Request) {
-  const month = new URL(req.url).searchParams.get("month") ?? "";
+  const q = new URL(req.url).searchParams;
+  const [month, room] = [q.get("month") ?? "", q.get("room")];
   if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(month)) return NextResponse.json({ error: "Invalid month" }, { status: 400 });
-  const types = await orderedRoomTypes(db);
+  const types = (await orderedRoomTypes(db)).filter((t) => !room || t.slug === room);
   const [y, m] = [Number(month.slice(0, 4)), Number(month.slice(5))];
   const last = new Date(Date.UTC(y, m, 0)).getUTCDate();
   const [from, to] = [`${month}-01`, `${month}-${String(last).padStart(2, "0")}`];
@@ -17,7 +18,7 @@ export async function GET(req: Request) {
     const date = `${month}-${String(i + 1).padStart(2, "0")}`;
     const open = per.filter((p) => (p.booked[date] ?? 0) < p.rt.units);
     const cheapest = (open.length ? open : per).map((p) => seasonFor(date, p.seasons, p.rt.baseRate)).sort((a, b) => a.rate - b.rate)[0];
-    return { date, rate: cheapest?.rate ?? 0, kind: cheapest?.kind ?? "low", soldOut: open.length === 0, past: date < today };
+    return { date, rate: cheapest?.rate ?? 0, kind: cheapest?.kind ?? "low", soldOut: per.length > 0 && open.length === 0, past: date < today };
   });
   return NextResponse.json({ days });
 }

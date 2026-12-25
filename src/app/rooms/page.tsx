@@ -1,93 +1,35 @@
-"use client";
-import { useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
+import Link from "next/link";
 import Header from "@/components/Header";
-import { etb, stay } from "@/lib/fmt";
+import Slider from "@/components/Slider";
+import { GALLERY } from "@/lib/photos";
+import { db } from "@/db";
+import { roomTypes } from "@/db/schema";
+import { etb } from "@/lib/fmt";
+import { ROOM_DEFS } from "../../../scripts/rooms";
 
-type Day = { date: string; rate: number; kind: "low" | "high" | "peak"; soldOut: boolean; past: boolean };
-type Avail = { any: boolean; from: number };
-const shift = (m: string, k: number) => new Date(Date.UTC(+m.slice(0, 4), +m.slice(5) - 1 + k, 1)).toISOString().slice(0, 7);
-const nowMonth = () => new Date(Date.now() + 3 * 3600e3).toISOString().slice(0, 7);
+export const dynamic = "force-dynamic"; // prices follow the dashboard
 
-export default function Rooms() {
-  const router = useRouter();
-  const [month, setMonth] = useState(nowMonth());
-  const [days, setDays] = useState<Day[]>([]);
-  const [from, setFrom] = useState<string>();
-  const [to, setTo] = useState<string>();
-  const [guests, setGuests] = useState(2);
-  const [avail, setAvail] = useState<Avail>();
-
-  useEffect(() => {
-    let live = true;
-    fetch(`/api/calendar?month=${month}`).then((r) => r.json()).then((j) => live && setDays(j.days ?? []));
-    return () => { live = false; };
-  }, [month]);
-
-  useEffect(() => {
-    setAvail(undefined);
-    if (!from || !to) return;
-    let live = true;
-    fetch(`/api/rooms?in=${from}&out=${to}`).then((r) => r.json()).then((j) => {
-      if (!live) return;
-      const open = (j.rooms ?? []).filter((r: { available: boolean }) => r.available) as { avgRate: number }[];
-      setAvail({ any: open.length > 0, from: open.length ? Math.min(...open.map((r) => r.avgRate)) : 0 });
-    });
-    return () => { live = false; };
-  }, [from, to]);
-
-  const pick = (d: Day) => { if (!from || to || d.date <= from) { setFrom(d.date); setTo(undefined); } else setTo(d.date); };
-  const choosingEnd = !!from && !to;
-  const lead = (new Date(`${month}-01T00:00:00Z`).getUTCDay() + 6) % 7;
-  const title = new Date(`${month}-01T00:00:00Z`).toLocaleDateString("en-US", { month: "long", year: "numeric", timeZone: "UTC" });
-  const nights = from && to ? Math.round((Date.parse(to) - Date.parse(from)) / 864e5) : 0;
-
+export default async function Rooms() {
+  // If the database is unreachable the page still shows, just without prices.
+  const rows = await db.select({ slug: roomTypes.slug, rate: roomTypes.baseRate }).from(roomTypes).catch(() => []);
+  const rates = new Map(rows.map((x) => [x.slug, x.rate]));
   return (
     <>
       <Header />
-      <main className="wrap">
-        <div className="eyebrow">STEP 1 · DATES</div>
-        <h1>Choose your dates</h1>
-        <div className="cols">
-          <section className="card grow" aria-label="Availability calendar">
-            <div className="row" style={{ alignItems: "center" }}>
-              <h2>{title}</h2>
-              <div style={{ display: "flex", gap: 10 }}>
-                <button className="nb" aria-label="Previous month" disabled={month <= nowMonth()} onClick={() => setMonth(shift(month, -1))}>‹</button>
-                <button className="nb" aria-label="Next month" onClick={() => setMonth(shift(month, 1))}>›</button>
-              </div>
-            </div>
-            <div className="cal">
-              {["MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN"].map((w) => <div className="w" key={w}>{w}</div>)}
-              {days.map((d, i) => {
-                const inRange = !!from && d.date >= from && d.date <= (to ?? from);
-                const disabled = d.past || (d.soldOut && !(choosingEnd && d.date > from!));
-                const cls = ["d", d.kind !== "low" && d.kind, d.soldOut && "out", d.past && "past", inRange && "sel"].filter(Boolean).join(" ");
-                return (
-                  <button key={d.date} className={cls} disabled={disabled} onClick={() => pick(d)} style={i === 0 ? { gridColumnStart: lead + 1 } : undefined}
-                    aria-label={`${d.date}, ${d.soldOut ? "fully booked" : d.kind + " season, from " + etb(d.rate)}`}>
-                    <span>{+d.date.slice(8)}</span>{!d.past && !d.soldOut && <small>{d.rate.toLocaleString("en-US")}</small>}
-                  </button>
-                );
-              })}
-            </div>
-            <div style={{ display: "flex", gap: 24, flexWrap: "wrap" }}>
-              {[["#fff", "Low season"], ["#F3DFA8", "High season"], ["#D9876A", "Peak"], ["#ece4d6", "Fully booked"]].map(([c, t]) => <div className="k" key={t}><i style={{ background: c }} />{t}</div>)}
-              <div className="note">Lowest nightly rate, in ETB.</div>
+      <main>
+        <h1 className="center">Rooms &amp; suites</h1>
+        {ROOM_DEFS.map((r, i) => (
+          <section className={`split${i % 2 ? " flip" : ""}`} key={r.slug}>
+            <Slider photos={GALLERY[r.slug]} />
+            <div className="copy">
+              <h2>{r.name}</h2>
+              <p>{r.blurb}</p>
+              <p className="note">{r.bedChoice ? "King or Twin" : "King"}</p>
+              {rates.has(r.slug) && <p><b className="price">From {etb(rates.get(r.slug)!)}</b> / night<br /><span className="note">Before taxes and fees.</span></p>}
+              <Link href={`/book?room=${r.slug}`} className="btn">Check availability</Link>
             </div>
           </section>
-
-          <aside className="card side">
-            {from && to ? <h2>{stay(from, to)} · {nights} {nights === 1 ? "night" : "nights"}</h2>
-              : <p className="note" style={{ margin: 0 }}>{from ? "Now pick your check-out date." : "Pick your check-in date."}</p>}
-            <label className="fld">Guests
-              <select value={guests} onChange={(e) => setGuests(Number(e.target.value))}>{[1, 2, 3, 4, 5, 6].map((n) => <option key={n} value={n}>{n} {n === 1 ? "guest" : "guests"}</option>)}</select>
-            </label>
-            {avail?.any && <div className="sum"><div className="row"><span>Rooms from</span><span>{etb(avail.from)} / night</span></div><div className="note">Taxes &amp; fees are added at checkout.</div></div>}
-            {avail && !avail.any && <div className="err" role="alert">Sorry, nothing is available for those dates. Try different dates.</div>}
-            <button className={avail?.any ? "btn" : "btn off"} disabled={!avail?.any} onClick={() => router.push(`/rooms/select?in=${from}&out=${to}&guests=${guests}`)}>See rooms</button>
-          </aside>
-        </div>
+        ))}
       </main>
     </>
   );

@@ -66,7 +66,7 @@ function Checkout() {
                 <div className="row" style={{ fontWeight: 500, fontSize: 18 }}><span>Total</span><span>{etb(quote.total)}</span></div>
               </div>
             </>) : <p className="note">{quote?.error ?? "Loading…"}</p>}
-            {quote && !quote.error && !quote.available && <div className="err" role="alert">These dates are no longer available. <a href="/rooms">Choose other dates</a></div>}
+            {quote && !quote.error && !quote.available && <div className="err" role="alert">These dates are no longer available. <a href="/book">Choose other dates</a></div>}
             {err && <div className="err" role="alert">{err}</div>}
             <button className="btn" disabled={bad || busy}>{busy ? "Redirecting to Chapa…" : "Pay with Chapa"}</button>
             <div className="note">Your room is held for 30 minutes while you pay.</div>
