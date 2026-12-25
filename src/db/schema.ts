@@ -1,0 +1,61 @@
+import { pgTable, pgEnum, serial, text, integer, boolean, date, timestamp, uuid, primaryKey } from "drizzle-orm/pg-core";
+
+export const seasonKind = pgEnum("season_kind", ["high", "peak"]);
+export const bookingStatus = pgEnum("booking_status", ["pending", "paid", "review", "cancelled", "expired"]);
+
+// Low season = the room's baseRate. High/peak seasons override it on their dates.
+export const roomTypes = pgTable("room_types", {
+  id: serial("id").primaryKey(),
+  slug: text("slug").notNull().unique(),
+  name: text("name").notNull(),
+  units: integer("units").notNull(),
+  baseRate: integer("base_rate").notNull(), // ETB per night, low season
+  blurb: text("blurb").notNull().default(""),
+  breakfastRate: integer("breakfast_rate").notNull().default(0), // ETB per guest per night; 0 = not offered
+  bedChoice: boolean("bed_choice").notNull().default(false), // guest can ask for King or Twin
+  sort: integer("sort").notNull().default(0),
+});
+
+export const seasons = pgTable("seasons", {
+  id: serial("id").primaryKey(),
+  name: text("name").notNull(),
+  kind: seasonKind("kind").notNull(),
+  startsOn: date("starts_on").notNull(),
+  endsOn: date("ends_on").notNull(), // inclusive
+  priority: integer("priority").notNull().default(0), // higher wins when ranges overlap
+});
+
+export const seasonRates = pgTable("season_rates", {
+  seasonId: integer("season_id").notNull().references(() => seasons.id, { onDelete: "cascade" }),
+  roomTypeId: integer("room_type_id").notNull().references(() => roomTypes.id, { onDelete: "cascade" }),
+  nightlyRate: integer("nightly_rate").notNull(),
+}, (t) => [primaryKey({ columns: [t.seasonId, t.roomTypeId] })]);
+
+export const staff = pgTable("staff", {
+  id: serial("id").primaryKey(),
+  email: text("email").notNull().unique(),
+  passwordHash: text("password_hash").notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const bookings = pgTable("bookings", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  ref: text("ref").notNull().unique(),
+  txRef: text("tx_ref").notNull().unique(),
+  roomTypeId: integer("room_type_id").notNull().references(() => roomTypes.id),
+  checkIn: date("check_in").notNull(),
+  checkOut: date("check_out").notNull(),
+  guests: integer("guests").notNull(),
+  firstName: text("first_name").notNull(),
+  lastName: text("last_name").notNull(),
+  email: text("email").notNull(),
+  phone: text("phone"),
+  notes: text("notes"),
+  bedType: text("bed_type"), // "king" | "twin" request, null when the room has no bed choice
+  breakfast: boolean("breakfast").notNull().default(false),
+  emailSentAt: timestamp("email_sent_at", { withTimezone: true }), // set once the confirmation email went out
+  total: integer("total").notNull(), // ETB, whole birr
+  status: bookingStatus("status").notNull().default("pending"),
+  holdExpiresAt: timestamp("hold_expires_at", { withTimezone: true }).notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});

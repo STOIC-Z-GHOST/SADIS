@@ -1,0 +1,53 @@
+import { NextResponse } from "next/server";
+import { z } from "zod";
+import { asc, eq, inArray, notInArray } from "drizzle-orm";
+import { db } from "@/db";
+import { roomTypes, seasonRates, seasons } from "@/db/schema";
+import { guard } from "@/lib/auth";
+
+export async function GET(req: Request) {
+  const denied = await guard(req);
+  if (denied) return denied;
+  const rooms = await db.select().from(roomTypes).orderBy(asc(roomTypes.sort), asc(roomTypes.id));
+  const ss = await db.select().from(seasons).orderBy(asc(seasons.startsOn));
+  const rs = await db.select().from(seasonRates);
+  return NextResponse.json({
+    rooms: rooms.map((r) => ({ id: r.id, name: r.name, units: r.units, baseRate: r.baseRate, breakfastRate: r.breakfastRate })),
+    seasons: ss.map((s) => ({ id: s.id, name: s.name, kind: s.kind, startsOn: s.startsOn, endsOn: s.endsOn, rates: Object.fromEntries(rs.filter((r) => r.seasonId === s.id).map((r) => [r.roomTypeId, r.nightlyRate])) })),
+  });
+}
+
+const date = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
+const Body = z.object({
+  rooms: z.array(z.object({ id: z.number().int(), units: z.number().int().min(0).max(500), baseRate: z.number().int().min(1).max(10_000_000), breakfastRate: z.number().int().min(0).max(1_000_000) })),
+  seasons: z.array(z.object({
+    id: z.number().int().optional(), name: z.string().trim().min(1).max(60), kind: z.enum(["high", "peak"]), startsOn: date, endsOn: date,
+    rates: z.record(z.string(), z.number().int().min(1).max(10_000_000)),
+  }).refine((s) => s.endsOn >= s.startsOn, { message: "A season must end on or after its start date" })),
+});
+
+// Saves the whole pricing screen at once, so what staff see is exactly what is stored.
+export async function PUT(req: Request) {
+  const denied = await guard(req);
+  if (denied) return denied;
+  const p = Body.safeParse(await req.json().catch(() => null));
+  if (!p.success) return NextResponse.json({ error: p.error.issues[0]?.message ?? "Please check the numbers" }, { status: 400 });
+  const { rooms, seasons: list } = p.data;
+  await db.transaction(async (tx) => {
+    for (const r of rooms) await tx.update(roomTypes).set({ units: r.units, baseRate: r.baseRate, breakfastRate: r.breakfastRate }).where(eq(roomTypes.id, r.id));
+    const roomIds = (await tx.select({ id: roomTypes.id }).from(roomTypes)).map((r) => r.id);
+    const existing = (await tx.select({ id: seasons.id }).from(seasons)).map((s) => s.id);
+    const keep = list.map((s) => s.id).filter((id): id is number => !!id && existing.includes(id));
+    if (keep.length) await tx.delete(seasons).where(notInArray(seasons.id, keep)); else await tx.delete(seasons);
+    for (const s of list) {
+      const vals = { name: s.name, kind: s.kind, startsOn: s.startsOn, endsOn: s.endsOn, priority: s.kind === "peak" ? 20 : 10 };
+      let id = s.id && keep.includes(s.id) ? s.id : undefined;
+      if (id) await tx.update(seasons).set(vals).where(eq(seasons.id, id));
+      else id = (await tx.insert(seasons).values(vals).returning({ id: seasons.id }))[0].id;
+      await tx.delete(seasonRates).where(eq(seasonRates.seasonId, id));
+      const rows = Object.entries(s.rates).map(([rid, nightlyRate]) => ({ seasonId: id!, roomTypeId: Number(rid), nightlyRate })).filter((r) => roomIds.includes(r.roomTypeId));
+      if (rows.length) await tx.insert(seasonRates).values(rows);
+    }
+  });
+  return NextResponse.json({ ok: true });
+}
