@@ -11,7 +11,7 @@ export default function PerkTable() {
       <h2>What is included</h2>
       <table><thead><tr><th /><th>Classic to Junior</th><th>Executive</th><th>Diplomatic and Presidential</th></tr></thead>
         <tbody>{ROWS.map(([h, ...c]) => <tr key={h}><th>{h}</th>{c.map((t, i) => <td key={i}>{t}</td>)}</tr>)}</tbody></table>
-      <p className="note">Under 5s eat free and ages 5–11 pay half for meal add-ons.</p>
+      <p className="note">Children under the age of 5 eat free, and ages 5–11 pay half for meal add-ons.</p>
     </div>
   );
 }

@@ -65,6 +65,7 @@ function Checkout() {
       <Header />
       <main className="wrap">
         <div className="steps"><span><b>1</b>Dates &amp; room</span><span className="on"><b>2</b>Details</span><span><b>3</b>Pay with Chapa</span></div>
+        <a className="back" href={`/rooms/select?in=${from}&out=${to}&guests=${guests}&ages=${ages.join(",")}&room=${room}`}>← Back to rooms</a>
         <form className="cols" onSubmit={submit}>
           <div className="grow" style={{ display: "flex", flexDirection: "column", gap: 24 }}>
             <section className="card">
@@ -80,7 +81,7 @@ function Checkout() {
               </section>
               {Object.values(x.can).some(Boolean) && <section className="card">
                 <h2>Add to your stay</h2>
-                {x.can.meals && tick("meals", "Lunch and dinner", `${etb(PRICES.mealAdult)} per adult${ages.length ? `, ${etb(PRICES.mealChild)} per child (5–11), under 5 free` : ""} · ${quote.nights} ${quote.nights === 1 ? "night" : "nights"}`, stayExtras(stayRooms, quote.nights, { meals: true }).total)}
+                {x.can.meals && tick("meals", "Lunch and dinner", `${etb(PRICES.mealAdult)} per adult${ages.length ? `, ${etb(PRICES.mealChild)} per child (5–11), free under age 5` : ""} · ${quote.nights} ${quote.nights === 1 ? "night" : "nights"}`, stayExtras(stayRooms, quote.nights, { meals: true }).total)}
                 {x.can.inRoomBreakfast && tick("inRoomBreakfast", "In-room breakfast", `${etb(PRICES.inRoomBreakfast)} flat delivery fee per day`, PRICES.inRoomBreakfast * quote.nights)}
                 {x.can.airport && tick("airport", "Airport pickup and drop-off", "Free on stays of 3 nights or more", car.airport)}
                 {x.can.chauffeur && <div className="add"><span><b>City Chauffeur Pass</b><br /><span className="note">Car and driver, up to 8 hours a day, within Addis, 6 AM – 10 PM. {etb(car.chauffeur)} per day.</span></span>

@@ -23,7 +23,7 @@ export function extrasFor(slug: string, nights: number, adults: number, ages: nu
   if (top) included.push("Dedicated car and driver");
   const welcome = !suite && nights >= 5;
   if (welcome) included.push("A welcome dinner on your first night for everyone in the room");
-  if (!suite && free) included.push("Lunch and dinner for children under 5");
+  if (!suite && free) included.push("Lunch and dinner for children under age 5");
 
   const lines: Line[] = [];
   if (can.meals && c.meals) {
@@ -49,8 +49,8 @@ export const extrasText = (x: Extras | null | undefined) => !x ? "" : [
   x.partner ? `Two-room booking with ${x.partner}` : "",
   x.connecting ? "Connecting rooms requested (not guaranteed)" : "",
   x.childAges.length ? `Children's ages: ${x.childAges.join(", ")}` : "",
-  x.lines.filter((l) => l.amount > 0).map((l) => l.label).join(", "),
-  x.included.join(", "),
+  x.lines.some((l) => l.amount > 0) ? `Added: ${x.lines.filter((l) => l.amount > 0).map((l) => l.label).join(", ")}` : "",
+  x.included.length ? `Included free: ${x.included.join(", ")}` : "",
   x.flight || x.arrival ? `Arrival: ${[x.flight, x.arrival?.replace("T", " ")].filter(Boolean).join(" · ")}` : "",
 ].filter(Boolean).join(". ");
 export const agesFrom = (s: string | null) => (s ? s.split(",").map(Number).filter((n) => Number.isInteger(n) && n >= 0 && n <= 11).slice(0, 5) : []);
@@ -64,6 +64,10 @@ export function stayExtras(rooms: { slug: string; adults: number; ages: number[]
     ...c, party, airport: i === 0 && !airportFree && c.airport, chauffeurDays: i === 0 && !carFree ? c.chauffeurDays : 0,
   }));
   const can = { meals: free.some((x) => x.meals), inRoomBreakfast: free.some((x) => x.inRoomBreakfast), airport: !airportFree, chauffeur: !carFree };
-  return { rooms: each, can, included: [...new Set(each.flatMap((x) => x.included))], days: each[0].days, airport: airportFree || !!c.airport,
+  return { rooms: each, can, // A perk only one of two rooms gets says which room, so "Lunch and dinner" never looks listed twice.
+    included: [...new Set(each.flatMap((x, i) => x.included.map((t) => {
+      const shared = rooms.length === 1 || t === "Airport pickup and drop-off" || t === "Dedicated car and driver" || each.every((o) => o.included.includes(t));
+      return shared ? t : `${t} (room ${i + 1})`;
+    })))], days: each[0].days, airport: airportFree || !!c.airport,
     lines: each.flatMap((x, i) => (rooms.length > 1 ? x.lines.map((l) => ({ ...l, label: `Room ${i + 1}: ${l.label}` })) : x.lines)), total: each.reduce((t, x) => t + x.total, 0) };
 }

@@ -22,6 +22,7 @@ export default async function Room({ params }: { params: Promise<{ slug: string 
     <>
       <Header />
       <main className="wrap pad">
+        <a className="back" href="/rooms">← Back to all rooms</a>
         <div className="shots">{photos.map((p) => <img key={p.src} src={p.src} alt={p.alt} />)}</div>
         <div className="detail">
           <div>

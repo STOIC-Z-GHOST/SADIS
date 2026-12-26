@@ -41,6 +41,7 @@ function Select() {
     <>
       <Header />
       <main className="wrap">
+        <a className="back" href="/book">← Back to dates</a>
         <div className="eyebrow">STEP 2 · ROOM</div>
         <h1>Rooms &amp; suites</h1>
         <div className="card" style={{ marginTop: 20, padding: "14px 20px", flexDirection: "row", justifyContent: "space-between", alignItems: "center", fontSize: 15 }}>
@@ -50,6 +51,7 @@ function Select() {
         <div className="note" style={{ marginTop: 8 }}>Rates are per night. Taxes &amp; fees ({Math.round(taxRate * 100)}%) are added at checkout.</div>
         {err && <div className="err" role="alert" style={{ marginTop: 16 }}>{err}</div>}
         {!rooms && !err && <p className="note">Loading rooms…</p>}
+        {pairs.length > 0 && (guests > 4 || rooms?.some((r) => r.tooSmall)) && <a className="jump" href="#two-rooms">Traveling with a larger group? Jump to 2-room combinations ↓</a>}
         <div className="rg">
           {rooms && [...rooms].sort((a, z) => Number(a.tooSmall) - Number(z.tooSmall)).map((r, i) => {
             const on = sel === r.slug, op = get(r.slug);
@@ -75,7 +77,7 @@ function Select() {
           })}
         </div>
         {rooms && pairs.length > 0 && <>
-          <h2 style={{ marginTop: 32 }}>Two rooms</h2>
+          <h2 id="two-rooms" style={{ marginTop: 32 }}>Two rooms</h2>
           <div className="rg">
             {pairs.map((p) => {
               const k = `${p.a}+${p.b}`;
