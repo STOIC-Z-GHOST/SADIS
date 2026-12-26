@@ -1,5 +1,6 @@
 import Link from "next/link";
 import Header from "@/components/Header";
+import Footer from "@/components/Footer";
 import Slider from "@/components/Slider";
 import { GALLERY, DINING, PHOTOS } from "@/lib/photos";
 import { db } from "@/db";
@@ -7,6 +8,11 @@ import { loadOffers } from "@/lib/data";
 import { describe } from "@/lib/offers";
 
 export const dynamic = "force-dynamic"; // offers follow the dashboard
+
+// SAMPLE details: keep only what the hotel really offers.
+const AMENITIES = [["Wi-Fi", "Free in all rooms"], ["Breakfast", "6:30 – 10:30"], ["Airport shuttle", "On request"], ["Parking", "Free for guests"], ["Fitness room", "Open daily"], ["Front desk", "24 hours"], ["Laundry", "Same-day"], ["Meeting room", "Up to 10 people"]];
+const KNOW = [["Check-in and check-out", "Check in from 2:00 PM. Check out by 12:00 noon."], ["Cancellation", "Free up to 48 hours before arrival."], ["Payment", "Pay with Chapa: mobile money, bank or card."], ["Children", "Children under 10 stay free."]];
+const FAQ = [["Can I arrive late at night?", "Yes, the front desk is open 24 hours."], ["Can you collect me from the airport?", "Ask us for the airport shuttle and send your flight number."], ["How do I change a booking?", "Contact reservations with your booking code."]];
 
 export default async function Home() {
   const offers = await loadOffers(db).catch((e) => { console.error("offers query failed:", e); return []; });
@@ -49,11 +55,36 @@ export default async function Home() {
             <p className="note">Offers are applied automatically at checkout.</p>
           </div>
         )}
+        <section className="pad wrap" id="amenities">
+          <h2 className="center">At the hotel</h2>
+          <div className="grid4">{AMENITIES.map(([t, d]) => <div className="card" key={t}><h3>{t}</h3><p>{d}</p></div>)}</div>
+          <img className="band" src="/photos/fitness.webp" alt="Fitness room with treadmills" loading="lazy" />
+        </section>
+        <section className="pad wrap two" id="location">
+          <div>
+            <h2>Find us</h2>
+            <p>Bole Road, Addis Ababa<br />Close to Bole International Airport, cafés, shops and offices.</p>
+            <a className="btn" href="https://www.google.com/maps/search/?api=1&query=Bole+Road,+Addis+Ababa" target="_blank" rel="noreferrer">Get directions</a>
+            <img className="shot" src="/photos/addis-view.webp" alt="Addis Ababa skyline at sunset" loading="lazy" />
+          </div>
+          <iframe title="Map of the Bole Road area" src="https://www.google.com/maps?q=Bole+Road,+Addis+Ababa&output=embed" loading="lazy" />
+        </section>
+        <section className="pad wrap" id="know">
+          <h2 className="center">Good to know</h2>
+          <div className="grid2">{KNOW.map(([t, d]) => <div className="card" key={t}><h3>{t}</h3><p>{d}</p></div>)}</div>
+          {FAQ.map(([q, a]) => <details className="card" key={q}><summary>{q}</summary><p>{a}</p></details>)}
+        </section>
+        <section className="pad wrap two" id="about">
+          <img className="tall" src="/photos/hotel-exterior.webp" alt="Hotel windows lit at dusk" loading="lazy" />
+          <div>
+            <h2>Why “Sadis”</h2>
+            <p>Our mark is ፮, the Ethiopic numeral six. It stands for a welcome that is unhurried and looked after in every detail.</p>
+            <p>Fresh linen every day, and same-day laundry for your own clothes.</p>
+            <img className="shot" src="/photos/towels.webp" alt="Folded towels" loading="lazy" />
+          </div>
+        </section>
       </main>
-      <footer className="foot" id="contact">
-        <h2>Contact</h2>
-        <p>Bole Road, Addis Ababa<br />+251 11 000 0000<br />reservations@example.com</p>
-      </footer>
+      <Footer />
     </>
   );
 }

@@ -1,3 +1,4 @@
+import { roomInfo } from "@/lib/room-info";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { randomInt, randomUUID } from "crypto";
@@ -27,6 +28,7 @@ export async function POST(req: Request) {
   const result = await db.transaction(async (tx) => {
     const [rt] = await tx.select().from(roomTypes).where(eq(roomTypes.slug, b.room));
     if (!rt || !rt.active) return { error: "Unknown room", status: 404 as const };
+    if (b.guests > roomInfo(rt.slug).max) return { error: `This room fits up to ${roomInfo(rt.slug).max} guests`, status: 400 as const };
     await tx.execute(sql`select pg_advisory_xact_lock(${rt.id})`); // one booking at a time per room type
     let price;
     try {

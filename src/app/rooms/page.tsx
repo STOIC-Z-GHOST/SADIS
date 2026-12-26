@@ -1,4 +1,5 @@
 import Link from "next/link";
+import Footer from "@/components/Footer";
 import Header from "@/components/Header";
 import Slider from "@/components/Slider";
 import { galleryFor } from "@/lib/photos";
@@ -25,12 +26,14 @@ export default async function Rooms() {
               {r.blurb && <p>{r.blurb}</p>}
               <p className="note">{r.bedChoice ? "King or Twin" : "King"}</p>
               <p><b className="price">From {etb(r.baseRate)}</b> / night<br /><span className="note">Before taxes and fees.</span></p>
-              <Link href={`/book?room=${r.slug}`} className="btn">Check availability</Link>
+              <Link href={`/book?room=${r.slug}`} className="btn">Check availability</Link>{" "}
+              <Link href={`/rooms/${r.slug}`} className="more">Room details</Link>
             </div>
           </section>
         ))}
         {!rooms.length && <p className="center pad note">{failed ? "We could not load the rooms right now. Please try again in a moment." : "No rooms are published yet."}</p>}
       </main>
+      <Footer />
     </>
   );
 }

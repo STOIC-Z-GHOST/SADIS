@@ -5,7 +5,7 @@ import Header from "@/components/Header";
 import { etb, stay } from "@/lib/fmt";
 import { PHOTOS } from "@/lib/photos";
 
-type R = { photo: string | null; totalNoBf: number; totalBf: number; offers: string[]; bfOffers: string[]; freeBfGuests: number; slug: string; name: string; blurb: string; bedChoice: boolean; breakfastRate: number; nights: number; roomsTotal: number; avgRate: number; available: boolean };
+type R = { maxGuests: number; photo: string | null; totalNoBf: number; totalBf: number; offers: string[]; bfOffers: string[]; freeBfGuests: number; slug: string; name: string; blurb: string; bedChoice: boolean; breakfastRate: number; nights: number; roomsTotal: number; avgRate: number; available: boolean };
 type Opt = { bed: "king" | "twin"; bf: boolean };
 
 function Select() {
@@ -58,7 +58,7 @@ function Select() {
                   </div>
                   {r.breakfastRate > 0 && (<><label className="ck"><input type="checkbox" checked={op.bf} onChange={(e) => set(r.slug, { bf: e.target.checked })} />Add breakfast <span className="note" style={{ fontSize: 14 }}>+{etb(r.breakfastRate)} / guest / night</span></label>{r.freeBfGuests > 0 && <div className="note good">Free for up to {r.freeBfGuests} guests with your weekend stay.</div>}</>)}
                   <div className="row" style={{ alignItems: "flex-end", marginTop: "auto" }}>
-                    <div><div className="w">{r.available ? "FROM" : "SOLD OUT FOR THESE DATES"}</div>{r.available && <div style={{ font: "400 20px Fraunces,serif" }}>{r.avgRate.toLocaleString("en-US")} <span className="note">ETB / night</span></div>}</div>
+                    <div><div className="w">{r.available ? "FROM" : guests > r.maxGuests ? `FITS UP TO ${r.maxGuests} GUESTS` : "SOLD OUT FOR THESE DATES"}</div>{r.available && <div style={{ font: "400 20px Fraunces,serif" }}>{r.avgRate.toLocaleString("en-US")} <span className="note">ETB / night</span></div>}</div>
                     <button className="pick" disabled={!r.available} onClick={() => setSel(r.slug)}>{on ? "Selected ✓" : "Select"}</button>
                   </div>
                 </div>

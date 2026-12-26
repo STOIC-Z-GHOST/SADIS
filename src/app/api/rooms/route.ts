@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { db } from "@/db";
+import { roomInfo } from "@/lib/room-info";
 import { quote } from "@/lib/pricing";
 import { loadOffers, loadSeasonRates, maxBooked, orderedRoomTypes, todayInAddis } from "@/lib/data";
 
@@ -21,7 +22,7 @@ export async function GET(req: Request) {
       const free = rt.units - (await maxBooked(db, rt.id, checkIn, checkOut));
       return {
         slug: rt.slug, name: rt.name, blurb: rt.blurb, bedChoice: rt.bedChoice, breakfastRate: rt.breakfastRate, photo: rt.photo,
-        nights: plain.nights, roomsTotal: plain.rooms, avgRate: Math.round(plain.rooms / plain.nights), available: free > 0,
+        nights: plain.nights, roomsTotal: plain.rooms, avgRate: Math.round(plain.rooms / plain.nights), available: free > 0 && guests <= roomInfo(rt.slug).max, maxGuests: roomInfo(rt.slug).max,
         totalNoBf: plain.total, totalBf: withBf.total, offers: plain.applied.map((a) => a.title),
         bfOffers: withBf.applied.filter((a) => a.kind === "weekend_breakfast").map((a) => a.title), freeBfGuests: plain.freeBfGuests,
       };
