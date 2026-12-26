@@ -50,11 +50,9 @@ export default function Rates() {
             <div className="row" style={{ flexWrap: "wrap", justifyContent: "flex-start", gap: 16 }}>
               <label className="fld" style={{ flex: "none" }}>Rooms<input className="num" type="number" min={0} value={r.units} onChange={(e) => setRoom(i, { units: num(e.target.value) })} /></label>
               <label className="fld" style={{ flex: "none" }}>Low-season rate (ETB / night)<input className="num" type="number" min={1} value={r.baseRate || ""} onChange={(e) => setRoom(i, { baseRate: num(e.target.value) })} /></label>
-              <label className="fld" style={{ flex: "none" }}>Breakfast (ETB / guest / night)<input className="num" type="number" min={0} value={r.breakfastRate} onChange={(e) => setRoom(i, { breakfastRate: num(e.target.value) })} /></label>
             </div>
           </div>
         ))}
-        <div className="note">Breakfast price 0 hides the breakfast option for that room.</div>
       </section>
 
       <section className="card" aria-labelledby="seasons-h">

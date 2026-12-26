@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { db } from "@/db";
-import { roomInfo } from "@/lib/room-info";
+import { fits, roomInfo, split } from "@/lib/room-info";
+import { agesFrom } from "@/lib/perks";
 import { quote } from "@/lib/pricing";
 import { loadOffers, loadSeasonRates, maxBooked, orderedRoomTypes, todayInAddis } from "@/lib/data";
 
@@ -12,6 +13,8 @@ export async function GET(req: Request) {
   const [checkIn, checkOut] = [q.get("in") ?? "", q.get("out") ?? ""];
   const guests = Math.min(8, Math.max(1, Number(q.get("guests")) || 2));
   if (!D.test(checkIn) || !D.test(checkOut) || checkIn < todayInAddis()) return NextResponse.json({ error: "Invalid dates" }, { status: 400 });
+  const ages = agesFrom(q.get("ages"));
+  const adults = Math.max(1, guests - ages.length);
   const taxRate = Number(process.env.TAX_RATE ?? 0.18);
   try {
     const ctx = { today: todayInAddis(), offers: await loadOffers(db) };
@@ -22,12 +25,16 @@ export async function GET(req: Request) {
       const free = rt.units - (await maxBooked(db, rt.id, checkIn, checkOut));
       return {
         slug: rt.slug, name: rt.name, blurb: rt.blurb, bedChoice: rt.bedChoice, breakfastRate: rt.breakfastRate, photo: rt.photo,
-        nights: plain.nights, roomsTotal: plain.rooms, avgRate: Math.round(plain.rooms / plain.nights), available: free > 0 && guests <= roomInfo(rt.slug).max, maxGuests: roomInfo(rt.slug).max,
+        nights: plain.nights, roomsTotal: plain.rooms, avgRate: Math.round(plain.rooms / plain.nights), available: free > 0 && fits(rt.slug, adults, ages.length), maxGuests: roomInfo(rt.slug).max, tooSmall: !fits(rt.slug, adults, ages.length), open: free > 0, two: free > 1,
         totalNoBf: plain.total, totalBf: withBf.total, offers: plain.applied.map((a) => a.title),
         bfOffers: withBf.applied.filter((a) => a.kind === "weekend_breakfast").map((a) => a.title), freeBfGuests: plain.freeBfGuests,
       };
     }));
-    return NextResponse.json({ taxRate, rooms });
+    // Two-room choices for groups: the cheapest, the cheapest matching pair and the cheapest with a suite.
+    const all = adults > 1 && guests > 2 ? rooms.flatMap((a, i) => rooms.slice(i).filter((z) => a.open && (z === a ? a.two : z.open) && split(a.slug, z.slug, adults, ages))
+      .map((z) => ({ a: a.slug, b: z.slug, perNight: a.avgRate + z.avgRate, total: a.totalNoBf + z.totalNoBf }))).sort((x, y) => x.total - y.total) : [];
+    const pairs = [...new Set([all[0], all.find((p) => p.a === p.b && p !== all[0]), all.find((p) => /executive|diplomatic|presidential/.test(p.a + p.b) && p !== all[0])].filter((p) => !!p))];
+    return NextResponse.json({ taxRate, rooms, pairs });
   } catch (e) {
     return NextResponse.json({ error: (e as Error).message }, { status: 400 });
   }

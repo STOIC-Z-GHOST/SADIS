@@ -97,3 +97,9 @@ details.card{margin-top:12px}summary{cursor:pointer}.more{display:inline-block;p
 .detail{display:grid;grid-template-columns:2fr 1fr;gap:32px;margin-top:24px;align-items:start}.detail ul{columns:2;padding-left:18px;line-height:1.9}
 .foot{display:flex;flex-wrap:wrap;gap:24px;justify-content:space-between;background:#2A1F17;color:#F6F0E4}.foot a{display:block;color:#F6F0E4}
 @media(max-width:760px){.grid4{grid-template-columns:1fr 1fr}.grid2,.two,.detail,.shots{grid-template-columns:1fr}.shots img:first-child{height:260px}.detail ul{columns:1}}
+
+.ck.add,div.add{display:flex;gap:12px;align-items:center;justify-content:space-between;padding:10px 0}.add>span:nth-of-type(1){flex:1}.add b{font-weight:500}
+.step{display:flex;gap:10px;align-items:center;white-space:nowrap}.step button{width:36px;height:36px;border:1px solid #d9ccb6;border-radius:8px;background:#fff;cursor:pointer}.step button:disabled{opacity:.4}
+.inc{margin:0;padding-left:18px;line-height:1.9}summary.row{cursor:pointer}
+.perks{margin-top:40px;overflow-x:auto}.perks table{width:100%;min-width:560px;border-collapse:collapse;background:#fff;font-size:14px}.perks th,.perks td{border:1px solid #eadfcd;padding:10px;text-align:left;vertical-align:top}
+.pic.duo{display:grid;grid-template-rows:1fr 1fr;gap:3px;background:#fff}.pic.duo img{width:100%;height:100%;object-fit:cover;min-height:0;position:static}

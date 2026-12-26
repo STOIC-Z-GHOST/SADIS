@@ -10,12 +10,12 @@ import { describe } from "@/lib/offers";
 export const dynamic = "force-dynamic"; // offers follow the dashboard
 
 // SAMPLE details: keep only what the hotel really offers.
-const AMENITIES = [["Wi-Fi", "Free in all rooms"], ["Breakfast", "6:30 – 10:30"], ["Airport shuttle", "On request"], ["Parking", "Free for guests"], ["Fitness room", "Open daily"], ["Front desk", "24 hours"], ["Laundry", "Same-day"], ["Meeting room", "Up to 10 people"]];
-const KNOW = [["Check-in and check-out", "Check in from 2:00 PM. Check out by 12:00 noon."], ["Cancellation", "Free up to 48 hours before arrival."], ["Payment", "Pay with Chapa: mobile money, bank or card."], ["Children", "Children under 10 stay free."]];
-const FAQ = [["Can I arrive late at night?", "Yes, the front desk is open 24 hours."], ["Can you collect me from the airport?", "Ask us for the airport shuttle and send your flight number."], ["How do I change a booking?", "Contact reservations with your booking code."]];
+const AMENITIES = [["Wi-Fi", "Free in all rooms"], ["Breakfast", "Free, 6:30 – 10:30"], ["Airport transfer", "Free on 3+ nights and in suites"], ["Parking", "Free for guests"], ["Fitness room", "Open daily"], ["Front desk", "24 hours"], ["Laundry", "Same-day"], ["Meeting room", "Up to 10 people"]];
+const KNOW = [["Check-in and check-out", "Check in from 2:00 PM. Check out by 12:00 noon."], ["Cancellation", "Free up to 48 hours before arrival."], ["Payment", "Pay with Chapa: mobile money, bank or card."], ["Children", "Under 5s eat free, ages 5–11 half price."]];
+const FAQ = [["Can I arrive late at night?", "Yes, the front desk is open 24 hours."], ["Can you collect me from the airport?", "Yes. It is free on stays of three nights or more and in suites. Add your flight number at checkout."], ["How do I change a booking?", "Contact reservations with your booking code."]];
 
 export default async function Home() {
-  const offers = await loadOffers(db).catch((e) => { console.error("offers query failed:", e); return []; });
+  const offers = await loadOffers(db).then((all) => all.filter((o) => o.kind !== "weekend_breakfast")).catch((e) => { console.error("offers query failed:", e); return []; });
   return (
     <>
       <Header />
@@ -48,11 +48,11 @@ export default async function Home() {
             <p>Breakfast from 6:30 to 10:30, lunch and dinner through the day, and a traditional coffee ceremony each afternoon.</p>
           </div>
         </section>
-        {offers.length > 0 && (
+        {(
           <div className="center pad" id="offers">
             <h2>Offers</h2>
-            <div className="offers">{offers.map((o) => <div className="card" key={o.id}><h3>{o.title}</h3><p>{describe(o)}</p></div>)}</div>
-            <p className="note">Offers are applied automatically at checkout.</p>
+            <div className="offers">{offers.map((o) => <div className="card" key={o.id}><h3>{o.title}</h3><p>{describe(o)}</p></div>)}<div className="card"><h3>Weekend brunch and late checkout</h3><p>Brunch until 2 PM, and Sunday checkout at 3 PM, subject to availability.</p></div></div>
+            <p className="note">Discounts are applied automatically at checkout.</p>
           </div>
         )}
         <section className="pad wrap" id="amenities">

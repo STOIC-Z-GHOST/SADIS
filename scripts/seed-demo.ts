@@ -32,7 +32,6 @@ if ((await db.select().from(offers)).length === 0) {
   await db.insert(offers).values([
     { kind: "long_stay", title: "Stay longer", percent: 10, minNights: 4, sort: 0 },
     { kind: "early_booking", title: "Early booking", percent: 8, daysAhead: 30, sort: 1 },
-    { kind: "weekend_breakfast", title: "Weekend breakfast", freeGuests: 2, sort: 2 },
   ]);
 }
 console.log("demo data ready");

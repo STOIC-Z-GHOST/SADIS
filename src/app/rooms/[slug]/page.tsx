@@ -1,12 +1,13 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import PerkTable from "@/components/PerkTable";
 import Footer from "@/components/Footer";
 import Header from "@/components/Header";
 import { db } from "@/db";
 import { orderedRoomTypes } from "@/lib/data";
 import { etb } from "@/lib/fmt";
 import { galleryFor } from "@/lib/photos";
-import { roomInfo } from "@/lib/room-info";
+import { limitText, roomInfo } from "@/lib/room-info";
 
 export const dynamic = "force-dynamic";
 
@@ -26,7 +27,7 @@ export default async function Room({ params }: { params: Promise<{ slug: string 
           <div>
             <h1>{r.name}</h1>
             <p>{r.blurb}</p>
-            <p>{info.size > 0 && `${info.size} m² · `}{r.bedChoice ? "King or Twin" : "King bed"} · Up to {info.max} guests</p>
+            <p>{info.size > 0 && `${info.size} m² · `}{r.bedChoice ? "King or Twin" : "King bed"} · {limitText(r.slug)}</p>
             <h3>In this room</h3>
             <ul>{info.features.map((x) => <li key={x}>{x}</li>)}</ul>
           </div>
@@ -35,6 +36,7 @@ export default async function Room({ params }: { params: Promise<{ slug: string 
             <Link href={`/book?room=${r.slug}`} className="btn">Check availability</Link>
           </div>
         </div>
+        <PerkTable />
       </main>
       <Footer />
     </>

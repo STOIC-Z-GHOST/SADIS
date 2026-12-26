@@ -54,7 +54,7 @@ export default function Offers() {
         ))}
         {!list.length && <div className="note">No offers yet.</div>}
         <div className="row" style={{ justifyContent: "flex-start", alignItems: "flex-end", flexWrap: "wrap", gap: 12 }}>
-          <label className="fld" style={{ flex: "none", minWidth: 320 }}>Add an offer<select value={kind} onChange={(e) => setKind(e.target.value as Offer["kind"])}>{Object.entries(KINDS).map(([k, t]) => <option key={k} value={k}>{t}</option>)}</select></label>
+          <label className="fld" style={{ flex: "none", minWidth: 320 }}>Add an offer<select value={kind} onChange={(e) => setKind(e.target.value as Offer["kind"])}>{Object.entries(KINDS).filter(([k]) => k !== "weekend_breakfast").map(([k, t]) => <option key={k} value={k}>{t}</option>)}</select></label>
           <button className="mini go" onClick={() => setList([...list, { ...BLANK[kind] }])}>Add</button>
         </div>
       </section>

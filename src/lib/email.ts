@@ -1,3 +1,4 @@
+import { extrasText } from "./perks";
 import { eq } from "drizzle-orm";
 import { db } from "@/db";
 import { bookings, roomTypes } from "@/db/schema";
@@ -30,7 +31,7 @@ export async function sendConfirmation(id: string) {
     const { b } = r;
     const msg = renderConfirmation({
       ref: b.ref, firstName: b.firstName, room: r.room, bedType: b.bedType, breakfast: b.breakfast, checkIn: b.checkIn, checkOut: b.checkOut,
-      guests: b.guests, total: b.total, offers: b.offers ?? undefined, link: `${process.env.SITE_URL}/booking/${b.ref}`,
+      guests: b.guests, total: b.total, offers: b.offers ?? undefined, extras: extrasText(b.extras) || undefined, link: `${process.env.SITE_URL}/booking/${b.ref}`,
       checkInTime: process.env.CHECKIN_TIME || undefined, checkOutTime: process.env.CHECKOUT_TIME || undefined,
       phone: process.env.HOTEL_PHONE || undefined, email: process.env.HOTEL_EMAIL || undefined,
     });

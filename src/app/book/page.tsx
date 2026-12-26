@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import Header from "@/components/Header";
 import { etb, stay } from "@/lib/fmt";
-import { roomInfo } from "@/lib/room-info";
+import Party from "@/components/Party";
 
 type Day = { date: string; rate: number; kind: "low" | "high" | "peak"; soldOut: boolean; past: boolean };
 type Avail = { any: boolean; from: number; total?: number };
@@ -21,7 +21,9 @@ function Book() {
   const [loadErr, setLoadErr] = useState("");
   const [from, setFrom] = useState<string>();
   const [to, setTo] = useState<string>();
-  const [guests, setGuests] = useState(2);
+  const [adults, setAdults] = useState(2);
+  const [ages, setAges] = useState<number[]>([]);
+  const guests = adults + ages.length;
   const [avail, setAvail] = useState<Avail>();
 
   useEffect(() => {
@@ -88,13 +90,11 @@ function Book() {
             {room && <div><div className="w">YOUR ROOM</div><h2>{room.name}</h2><Link href="/book" className="note">See all rooms</Link></div>}
             {from && to ? <h2>{stay(from, to)} · {nights} {nights === 1 ? "night" : "nights"}</h2>
               : <p className="note" style={{ margin: 0 }}>{from ? "Now pick your check-out date." : "Pick your check-in date."}</p>}
-            <label className="fld">Guests
-              <select value={guests} onChange={(e) => setGuests(Number(e.target.value))}>{[1, 2, 3, 4, 5, 6].filter((n) => !room || n <= roomInfo(room.slug).max).map((n) => <option key={n} value={n}>{n} {n === 1 ? "guest" : "guests"}</option>)}</select>
-            </label>
+            <Party max={8} adults={adults} ages={ages} setAdults={setAdults} setAges={setAges} />
             {avail?.total !== undefined && <div className="sum"><div className="row"><span>Room total</span><span>{etb(avail.total)}</span></div><div className="note">Taxes &amp; fees are added at checkout.</div></div>}
             {avail?.any && !room && <div className="sum"><div className="row"><span>Rooms from</span><span>{etb(avail.from)} / night</span></div><div className="note">Taxes &amp; fees are added at checkout.</div></div>}
             {avail && !avail.any && <div className="err" role="alert">Sorry, nothing is available for those dates. Try different dates.</div>}
-            <button className={avail?.any ? "btn" : "btn off"} disabled={!avail?.any} onClick={() => router.push(`/rooms/select?in=${from}&out=${to}&guests=${guests}${slug && `&room=${slug}`}`)}>{room ? "Continue" : "See rooms"}</button>
+            <button className={avail?.any ? "btn" : "btn off"} disabled={!avail?.any} onClick={() => router.push(`/rooms/select?in=${from}&out=${to}&guests=${guests}&ages=${ages.join(",")}${slug && `&room=${slug}`}`)}>{room ? "Continue" : "See rooms"}</button>
           </aside>
         </div>
       </main>
