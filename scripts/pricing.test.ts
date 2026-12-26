@@ -32,4 +32,8 @@ q = quote("2027-01-25", "2027-01-27", 1000, [], 0, { guests: 2, breakfastRate: 7
 assert.equal(q.breakfast, 2800); assert.ok(!q.applied.some((a) => a.id === 3));
 q = quote("2027-01-22", "2027-01-24", 1000, [], 0, { guests: 2, breakfastRate: 0 }, ctx); // no breakfast offered by this room: nothing to save
 assert.equal(q.breakfast, 0); assert.ok(!q.applied.some((a) => a.id === 3));
+// Overlapping seasons: the higher rate wins, whatever order the database returns them in.
+const lo = { startsOn: "2027-01-01", endsOn: "2027-01-10", priority: 10, rate: 1200 };
+const hi = { startsOn: "2027-01-06", endsOn: "2027-01-08", priority: 10, rate: 1400 };
+for (const list of [[lo, hi], [hi, lo]]) assert.equal(quote("2027-01-07", "2027-01-08", 1000, list).rooms, 1400);
 console.log("pricing ok");

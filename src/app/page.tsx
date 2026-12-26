@@ -9,7 +9,7 @@ import { describe } from "@/lib/offers";
 export const dynamic = "force-dynamic"; // offers follow the dashboard
 
 export default async function Home() {
-  const offers = await loadOffers(db).catch(() => []);
+  const offers = await loadOffers(db).catch((e) => { console.error("offers query failed:", e); return []; });
   return (
     <>
       <Header />

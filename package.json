@@ -8,6 +8,7 @@
     "db:push": "drizzle-kit push",
     "db:seed": "tsx scripts/seed.ts",
     "db:seed:demo": "tsx scripts/seed-demo.ts",
+    "db:check": "tsx scripts/check-db.ts",
     "staff:add": "tsx scripts/add-staff.ts",
     "test": "tsx scripts/pricing.test.ts && tsx scripts/email.test.ts",
     "typecheck": "tsc --noEmit"

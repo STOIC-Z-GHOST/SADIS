@@ -4,7 +4,7 @@ import { seasonFor } from "@/lib/pricing";
 import { bookedByNight, loadSeasonRates, orderedRoomTypes, todayInAddis } from "@/lib/data";
 
 // One calendar for the whole hotel: cheapest nightly rate, season colour, and "booked" only when every room type is full.
-export async function GET(req: Request) {
+async function handle(req: Request) {
   const q = new URL(req.url).searchParams;
   const [month, room] = [q.get("month") ?? "", q.get("room")];
   if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(month)) return NextResponse.json({ error: "Invalid month" }, { status: 400 });
@@ -22,4 +22,13 @@ export async function GET(req: Request) {
     return { date, rate: cheapest?.rate ?? 0, kind: cheapest?.kind ?? "low", soldOut: per.length > 0 && open.length === 0, past: date < today };
   });
   return NextResponse.json({ days, room: room ? { slug: types[0].slug, name: types[0].name } : null });
+}
+
+export async function GET(req: Request) {
+  try {
+    return await handle(req);
+  } catch (e) {
+    console.error("calendar failed:", e);
+    return NextResponse.json({ error: "Could not load availability. Please try again in a moment." }, { status: 500 });
+  }
 }

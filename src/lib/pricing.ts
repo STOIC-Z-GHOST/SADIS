@@ -8,7 +8,7 @@ const DAY = 86_400_000;
 export const nightsBetween = (a: string, b: string) => Math.round((Date.parse(b) - Date.parse(a)) / DAY);
 
 export function seasonFor(date: string, seasons: SeasonRate[], baseRate: number): { rate: number; kind: Kind } {
-  const hit = seasons.filter((s) => s.startsOn <= date && date <= s.endsOn).sort((a, b) => b.priority - a.priority)[0];
+  const hit = seasons.filter((s) => s.startsOn <= date && date <= s.endsOn).sort((a, b) => b.rate - a.rate)[0]; // overlapping seasons: the higher rate wins
   return hit ? { rate: hit.rate, kind: hit.kind ?? "high" } : { rate: baseRate, kind: "low" };
 }
 

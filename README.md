@@ -19,3 +19,6 @@ This version adds room names/descriptions/photos and an on/off switch to the dat
 2. `npm run db:seed:demo` adds the three default offers if there are none yet. Or add your own in the dashboard under **Offers**.
 3. Staff dashboard: **Rates & rooms** now edits names, descriptions, bed choice, photo link, visibility, and lets you add rooms or suites. **Offers** edits the offers, their numbers and wording.
 4. Set `NEXT_PUBLIC_DEMO=1` to show the "Demo site for a fictional hotel" bar. Leave it empty on a real hotel site.
+
+## If rooms or the calendar are empty
+Run `npm run db:check`. It prints the database host it is connected to (compare it with `DATABASE_URL` in Vercel) and lists any missing columns or tables. Fix with `npm run db:push` against that same database. Server errors are written to the Vercel logs (Project > Logs).

@@ -17,6 +17,7 @@ function Book() {
   const [room, setRoom] = useState<{ slug: string; name: string }>();
   const [month, setMonth] = useState(nowMonth());
   const [days, setDays] = useState<Day[]>([]);
+  const [loadErr, setLoadErr] = useState("");
   const [from, setFrom] = useState<string>();
   const [to, setTo] = useState<string>();
   const [guests, setGuests] = useState(2);
@@ -24,7 +25,7 @@ function Book() {
 
   useEffect(() => {
     let live = true;
-    fetch(`/api/calendar?month=${month}&room=${slug}`).then((r) => r.json()).then((j) => { if (live) { setDays(j.days ?? []); setRoom(j.room ?? undefined); } });
+    fetch(`/api/calendar?month=${month}&room=${slug}`).then((r) => r.json().catch(() => ({ error: "Could not load availability. Please try again in a moment." }))).then((j) => { if (live) { setDays(j.days ?? []); setRoom(j.room ?? undefined); setLoadErr(j.error && !(j.days ?? []).length ? j.error : ""); } });
     return () => { live = false; };
   }, [month, slug]);
 
@@ -75,6 +76,7 @@ function Book() {
                 );
               })}
             </div>
+            {loadErr && <div className="err" role="alert">{loadErr}</div>}
             <div style={{ display: "flex", gap: 24, flexWrap: "wrap" }}>
               {[["#fff", "Available"], ["#F3DFA8", "Holiday rates"], ["#ece4d6", "Fully booked"]].map(([c, t]) => <div className="k" key={t}><i style={{ background: c }} />{t}</div>)}
               <div className="note">Lowest nightly rate, in ETB.</div>

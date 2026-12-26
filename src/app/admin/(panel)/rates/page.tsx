@@ -60,7 +60,7 @@ export default function Rates() {
       <section className="card" aria-labelledby="seasons-h">
         <div className="row" style={{ alignItems: "center" }}><h2 id="seasons-h">Holiday seasons</h2>
           <button className="mini go" onClick={() => setSeasons([...seasons, { name: "", startsOn: "", endsOn: "", rates: {} }])}>Add season</button></div>
-        <div className="note">Outside these dates the low-season rate applies. Leave a rate empty to use the low-season rate for that room. New rooms get their holiday rates after the first save.</div>
+        <div className="note">Outside these dates the low-season rate applies. Where seasons overlap, the higher rate applies. Leave a rate empty to use the low-season rate for that room. New rooms get their holiday rates after the first save.</div>
         {seasons.map((s, i) => (
           <div className="sc" key={s.id ?? `n${i}`}>
             <div className="row" style={{ flexWrap: "wrap", alignItems: "flex-end" }}>

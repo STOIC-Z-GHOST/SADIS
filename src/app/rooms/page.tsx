@@ -10,7 +10,8 @@ export const dynamic = "force-dynamic"; // names, descriptions and prices follow
 
 export default async function Rooms() {
   // If the database is unreachable the page still loads, just without rooms.
-  const rooms = await orderedRoomTypes(db).catch(() => []);
+  let failed = false;
+  const rooms = await orderedRoomTypes(db).catch((e) => { console.error("rooms query failed:", e); failed = true; return []; });
   return (
     <>
       <Header />
@@ -28,7 +29,7 @@ export default async function Rooms() {
             </div>
           </section>
         ))}
-        {!rooms.length && <p className="center pad note">Rooms are not available right now. Please check back soon.</p>}
+        {!rooms.length && <p className="center pad note">{failed ? "We could not load the rooms right now. Please try again in a moment." : "No rooms are published yet."}</p>}
       </main>
     </>
   );
