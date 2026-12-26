@@ -2,9 +2,10 @@
 import { Suspense, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import Header from "@/components/Header";
+import Conditions from "@/components/Conditions";
 import { etb, stay } from "@/lib/fmt";
 import { fits, split } from "@/lib/room-info";
-import { agesFrom, carPrices, stayExtras, PRICES, type Choices } from "@/lib/perks";
+import { ageBand, agesFrom, carPrices, stayExtras, PRICES, type Choices } from "@/lib/perks";
 
 type Quote = { discount: number; applied: { kind: string; title: string; percent: number }[]; freeBfGuests: number; nights: number; rooms: number; breakfast: number; subtotal: number; tax: number; taxRate: number; total: number; available: boolean; error?: string; room?: { name: string; bedChoice: boolean } };
 
@@ -16,6 +17,7 @@ function Checkout() {
   const ages = agesFrom(q.get("ages"));
   const adults = Math.max(1, guests - ages.length);
   const [c, setC] = useState<Choices>({});
+  const [agree, setAgree] = useState(false);
   const room2 = q.get("room2") ?? undefined;
   const connecting = q.get("connect") === "1";
   const parts = room2 ? split(room, room2, adults, ages) : fits(room, adults, ages.length) ? [{ adults, ages }] : null;
@@ -43,7 +45,7 @@ function Checkout() {
     setBusy(true); setErr("");
     const res = await fetch("/api/bookings", {
       method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ room, room2, connecting, checkIn: from, checkOut: to, guests, bed, childAges: ages, ...c, flight: f("flight") || undefined, arrival: f("arrival") || undefined, firstName: f("firstName"), lastName: f("lastName"), email: f("email"), phone: f("phone") || undefined, notes: f("notes") || undefined }),
+      body: JSON.stringify({ agree, crib: !!f("crib"), room, room2, connecting, checkIn: from, checkOut: to, guests, bed, childAges: ages, ...c, flight: f("flight") || undefined, arrival: f("arrival") || undefined, firstName: f("firstName"), lastName: f("lastName"), email: f("email"), phone: f("phone") || undefined, notes: f("notes") || undefined }),
     });
     const j = await res.json().catch(() => ({}));
     if (res.ok && j.checkoutUrl) { window.location.href = j.checkoutUrl; return; }
@@ -59,7 +61,7 @@ function Checkout() {
   const tick = (k: "meals" | "inRoomBreakfast" | "airport", label: string, sub: string, price: number) => (
     <label className="ck add"><input type="checkbox" checked={!!c[k]} onChange={(e) => setC({ ...c, [k]: e.target.checked })} /><span><b>{label}</b><br /><span className="note">{sub}</span></span><span>{etb(price)}</span></label>
   );
-  const party = `${adults} ${adults === 1 ? "adult" : "adults"}${ages.length ? `, ${ages.length} ${ages.length === 1 ? "child" : "children"} (age ${ages.join(", ")})` : ""}`;
+  const party = `${adults} ${adults === 1 ? "adult" : "adults"}${ages.length ? `, ${ages.length} ${ages.length === 1 ? "child" : "children"} (${ages.map(ageBand).join(", ")})` : ""}`;
   return (
     <>
       <Header />
@@ -93,6 +95,12 @@ function Checkout() {
                 <div className="note">Optional — you can also send flight details later.</div>
               </section>}
             </>)}
+            {ages.includes(0) && <section className="card"><label className="ck"><input type="checkbox" name="crib" /> I need a crib (subject to availability)</label></section>}
+            <section className="card">
+              <h2>Booking conditions</h2>
+              <Conditions />
+              <label className="ck agree"><input type="checkbox" required checked={agree} onChange={(e) => setAgree(e.target.checked)} /> I agree to the booking conditions</label>
+            </section>
             <section className="card">
               <h2>Payment</h2>
               <div className="row" style={{ border: "2px solid var(--terra)", borderRadius: 12, padding: "18px 20px", background: "#fbf4ec", alignItems: "center" }}>

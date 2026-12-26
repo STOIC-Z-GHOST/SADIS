@@ -29,15 +29,20 @@ export default async function Room({ params }: { params: Promise<{ slug: string 
             <h1>{r.name}</h1>
             <p>{r.blurb}</p>
             <p>{info.size > 0 && `${info.size} m² · `}{r.bedChoice ? "King or Twin" : "King bed"} · {limitText(r.slug)}</p>
-            <h3>In this room</h3>
-            <ul>{info.features.map((x) => <li key={x}>{x}</li>)}</ul>
+            <div className="groups">{([
+              ["Beds", [r.bedChoice ? "King or Twin" : "King bed", "Crib on request"]],
+              ["Bathroom", info.features.filter((x) => /shower|Bathtub/.test(x))],
+              ["Food and drink", ["Free breakfast", ...info.features.filter((x) => x === "Kitchenette")]],
+              ["Internet and TV", info.features.filter((x) => /Wi-Fi|TV/.test(x))],
+              ["In the room", info.features.filter((x) => !/shower|Bathtub|Kitchenette|Wi-Fi|TV/.test(x))],
+            ] as [string, string[]][]).filter(([, l]) => l.length).map(([t, l]) => <div key={t}><h3>{t}</h3><ul>{l.map((x) => <li key={x}>{x}</li>)}</ul></div>)}</div>
           </div>
           <div className="card">
             <p><b className="price">From {etb(r.baseRate)}</b> / night<br /><span className="note">Before taxes and fees.</span></p>
             <Link href={`/book?room=${r.slug}`} className="btn">Check availability</Link>
           </div>
         </div>
-        <PerkTable />
+        <PerkTable slug={r.slug} />
       </main>
       <Footer />
     </>

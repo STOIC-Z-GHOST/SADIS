@@ -1,4 +1,5 @@
 import Link from "next/link";
+import Compare from "@/components/Compare";
 import Footer from "@/components/Footer";
 import Header from "@/components/Header";
 import Slider from "@/components/Slider";
@@ -33,6 +34,7 @@ export default async function Rooms() {
         ))}
         {!rooms.length && <p className="center pad note">{failed ? "We could not load the rooms right now. Please try again in a moment." : "No rooms are published yet."}</p>}
       </main>
+      <Compare />
       <Footer />
     </>
   );

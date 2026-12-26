@@ -1,17 +1,14 @@
-const ROWS = [
-  ["Breakfast", "Free", "Free, restaurant or in-room", "Free, restaurant or in-room"],
-  ["Lunch and dinner", "Add-on. Welcome dinner on 5+ nights", "Free", "Free"],
-  ["Airport transfer", "Free on 3+ nights, otherwise add-on", "Free", "Free"],
-  ["City chauffeur", "Add-on", "Add-on", "Free, dedicated car"],
-];
-
-export default function PerkTable() {
+// What one room includes. The side-by-side comparison lives only on the Rooms page.
+export default function Included({ slug }: { slug: string }) {
+  const suite = /^(executive|diplomatic|presidential)-/.test(slug), top = /^(diplomatic|presidential)-/.test(slug);
+  const items = suite
+    ? [["Breakfast", "Free, in the restaurant or in-room"], ["Lunch and dinner", "Free"], ["Airport transfer", "Free"], ...(top ? [["Car and driver", "Free, dedicated car"]] : [])]
+    : [["Breakfast", "Free for every guest"], ["Airport transfer", "Free on stays of 3 nights or more"], ["Welcome dinner", "Free on stays of 5 nights or more"]];
   return (
-    <div className="perks">
-      <h2>What is included</h2>
-      <table><thead><tr><th /><th>Classic to Junior</th><th>Executive</th><th>Diplomatic and Presidential</th></tr></thead>
-        <tbody>{ROWS.map(([h, ...c]) => <tr key={h}><th>{h}</th>{c.map((t, i) => <td key={i}>{t}</td>)}</tr>)}</tbody></table>
-      <p className="note">Children under the age of 5 eat free, and ages 5–11 pay half for meal add-ons.</p>
-    </div>
+    <section className="perks">
+      <h2>Included with your stay</h2>
+      <div className="inc3">{items.map(([t, d]) => <div key={t}><h3>{t}</h3><p>{d}</p></div>)}</div>
+      {!top && <p className="note">{suite ? "A city chauffeur" : "Lunch and dinner, and a city chauffeur,"} can be added at checkout.</p>}
+    </section>
   );
 }

@@ -15,4 +15,5 @@ assert.equal(split("deluxe", "deluxe", 1, [3]), null);
 assert.equal(fits("junior-suite", 4, 2), false);
 const two = [{ slug: "deluxe", adults: 2, ages: [] }, { slug: "deluxe", adults: 2, ages: [] }];
 assert.equal(stayExtras(two, 2, { airport: true, chauffeurDays: 1 }).total, 2500 + 6500);
+assert.equal(extrasFor("classic", 1, 1, [0, 1, 5], { meals: true }).total, 1800 + 900); // only the 5–11 band pays half
 console.log("perks ok");

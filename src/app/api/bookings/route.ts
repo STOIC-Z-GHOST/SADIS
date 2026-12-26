@@ -12,6 +12,7 @@ import { initialize } from "@/lib/chapa";
 
 const date = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
 const Body = z.object({
+  agree: z.literal(true), crib: z.boolean().optional(),
   room: z.string(), room2: z.string().optional(), connecting: z.boolean().optional(), checkIn: date, checkOut: date, guests: z.number().int().min(1).max(8), bed: z.enum(["king", "twin"]).optional(), childAges: z.array(z.number().int().min(0).max(11)).max(5).default([]),
   meals: z.boolean().optional(), inRoomBreakfast: z.boolean().optional(), airport: z.boolean().optional(), chauffeurDays: z.number().int().min(0).max(60).optional(),
   flight: z.string().max(20).optional(), arrival: z.string().max(30).optional(),
@@ -61,7 +62,7 @@ export async function POST(req: Request) {
         ref: refs[i], txRef: i ? `${txRef}-b` : txRef, groupRef: rts.length > 1 ? refs[0] : null, roomTypeId: rt.id, checkIn: b.checkIn, checkOut: b.checkOut,
         guests: parts[i].adults + parts[i].ages.length, firstName: b.firstName, lastName: b.lastName, email: b.email, phone: b.phone, notes: b.notes,
         total: sub + Math.round(sub * prices[i].taxRate),
-        extras: { childAges: parts[i].ages, included: x.rooms[i].included, lines: x.rooms[i].lines, ...(i === 0 && x.airport ? { flight: b.flight, arrival: b.arrival } : {}), ...(rts.length > 1 ? { partner: refs[1 - i], connecting: b.connecting } : {}) },
+        extras: { childAges: parts[i].ages, included: x.rooms[i].included, lines: x.rooms[i].lines, ...(i === 0 && x.airport ? { flight: b.flight, arrival: b.arrival } : {}), ...(i === 0 && b.crib && b.childAges.includes(0) ? { crib: true } : {}), ...(rts.length > 1 ? { partner: refs[1 - i], connecting: b.connecting } : {}) },
         offers: prices[i].applied.length ? prices[i].applied.map((a) => a.title).join(", ") : null, bedType: rt.bedChoice ? (b.bed ?? "king") : null, breakfast: true, holdExpiresAt: new Date(Date.now() + HOLD_MINUTES * 60_000),
       };
     })).returning();

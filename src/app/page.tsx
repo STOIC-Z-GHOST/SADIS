@@ -1,6 +1,7 @@
 import Link from "next/link";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
+import { FAQ } from "@/lib/faq";
 import Slider from "@/components/Slider";
 import { GALLERY, DINING, PHOTOS } from "@/lib/photos";
 import { db } from "@/db";
@@ -11,8 +12,7 @@ export const dynamic = "force-dynamic"; // offers follow the dashboard
 
 // SAMPLE details: keep only what the hotel really offers.
 const AMENITIES = [["Wi-Fi", "Free in all rooms"], ["Breakfast", "Free, 6:30 – 10:30"], ["Airport transfer", "Free on 3+ nights and in suites"], ["Parking", "Free for guests"], ["Fitness room", "Open daily"], ["Front desk", "24 hours"], ["Laundry", "Same-day"], ["Meeting room", "Up to 10 people"]];
-const KNOW = [["Check-in and check-out", "Check in from 2:00 PM. Check out by 12:00 noon."], ["Cancellation", "Free up to 48 hours before arrival."], ["Payment", "Pay with Chapa: mobile money, bank or card."], ["Children", "Children under the age of 5 eat free, and ages 5–11 pay half price."]];
-const FAQ = [["Can I arrive late at night?", "Yes, the front desk is open 24 hours."], ["Can you collect me from the airport?", "Yes. It is free on stays of three nights or more and in suites. Add your flight number at checkout."], ["How do I change a booking?", "Contact reservations with your booking code."]];
+const KNOW = [["Check-in and check-out", "Check in from 2:00 PM. Check out by 12:00 noon."], ["Cancellation", "Free up to 48 hours before check-in. Email or call reservations with your booking code."], ["Payment", "Pay with Chapa: mobile money, bank or card."], ["Children", "Children under the age of 5 eat free, and ages 5–11 pay half price."]];
 
 export default async function Home() {
   const offers = await loadOffers(db).then((all) => all.filter((o) => o.kind !== "weekend_breakfast")).catch((e) => { console.error("offers query failed:", e); return []; });

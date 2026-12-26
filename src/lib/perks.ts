@@ -44,11 +44,15 @@ export function extrasFor(slug: string, nights: number, adults: number, ages: nu
 }
 
 // Stored with the booking, so staff, the guest and the email all see what was bought.
-export type Extras = { childAges: number[]; included: string[]; lines: Line[]; flight?: string; arrival?: string; partner?: string; connecting?: boolean };
+export type Extras = { childAges: number[]; included: string[]; lines: Line[]; flight?: string; arrival?: string; partner?: string; connecting?: boolean; crib?: boolean };
+
+// Ages are collected as bands, stored as the lowest age that sets the price.
+export const ageBand = (a: number) => (a === 0 ? "0–12 months" : a < 5 ? "1–4 years" : "5–11 years");
 export const extrasText = (x: Extras | null | undefined) => !x ? "" : [
   x.partner ? `Two-room booking with ${x.partner}` : "",
+  x.crib ? "Crib requested" : "",
   x.connecting ? "Connecting rooms requested (not guaranteed)" : "",
-  x.childAges.length ? `Children's ages: ${x.childAges.join(", ")}` : "",
+  x.childAges.length ? `Children's ages: ${x.childAges.map(ageBand).join(", ")}` : "",
   x.lines.some((l) => l.amount > 0) ? `Added: ${x.lines.filter((l) => l.amount > 0).map((l) => l.label).join(", ")}` : "",
   x.included.length ? `Included free: ${x.included.join(", ")}` : "",
   x.flight || x.arrival ? `Arrival: ${[x.flight, x.arrival?.replace("T", " ")].filter(Boolean).join(" · ")}` : "",

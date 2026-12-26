@@ -94,7 +94,7 @@ function Book() {
             {avail?.total !== undefined && <div className="sum"><div className="row"><span>Room total</span><span>{etb(avail.total)}</span></div><div className="note">Taxes &amp; fees are added at checkout.</div></div>}
             {avail?.any && !room && <div className="sum"><div className="row"><span>Rooms from</span><span>{etb(avail.from)} / night</span></div><div className="note">Taxes &amp; fees are added at checkout.</div></div>}
             {avail && !avail.any && <div className="err" role="alert">Sorry, nothing is available for those dates. Try different dates.</div>}
-            <button className={avail?.any ? "btn" : "btn off"} disabled={!avail?.any} onClick={() => router.push(`/rooms/select?in=${from}&out=${to}&guests=${guests}&ages=${ages.join(",")}${slug && `&room=${slug}`}`)}>{room ? "Continue" : "See rooms"}</button>
+            <button className={avail?.any ? "btn" : "btn off"} disabled={!avail?.any || ages.includes(-1)} onClick={() => router.push(`/rooms/select?in=${from}&out=${to}&guests=${guests}&ages=${ages.join(",")}${slug && `&room=${slug}`}`)}>{room ? "Continue" : "See rooms"}</button>
           </aside>
         </div>
       </main>

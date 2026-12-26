@@ -68,7 +68,7 @@ function Select() {
                   </div>
                   <div className="note good">Breakfast included</div>
                   <div className="row" style={{ alignItems: "flex-end", marginTop: "auto" }}>
-                    <div><div className="w">{r.available ? "FROM" : r.tooSmall ? `MAX ${r.maxGuests} GUESTS. CHOOSE A LARGER SUITE OR 2 ROOMS` : "SOLD OUT FOR THESE DATES"}</div>{r.available && <div style={{ font: "400 20px Fraunces,serif" }}>{r.avgRate.toLocaleString("en-US")} <span className="note">ETB / night</span></div>}</div>
+                    <div><div className="w">{r.available ? "FROM" : r.tooSmall ? `MAX ${r.maxGuests} GUESTS. CHOOSE A LARGER SUITE OR 2 ROOMS` : "SOLD OUT FOR THESE DATES"}</div>{r.available && <div style={{ font: "400 20px Boska,serif" }}>{r.avgRate.toLocaleString("en-US")} <span className="note">ETB / night</span></div>}</div>
                     <button className="pick" disabled={!r.available} onClick={() => setSel(r.slug)}>{on ? "Selected ✓" : "Select"}</button>
                   </div>
                 </div>
@@ -90,7 +90,7 @@ function Select() {
                     <label className="ck"><input type="checkbox" checked={!!connect[k]} onChange={(e) => setConnect({ ...connect, [k]: e.target.checked })} /> Request connecting rooms</label>
                     <div className="note">Subject to availability, not guaranteed.</div>
                     <div className="row" style={{ alignItems: "flex-end", marginTop: "auto" }}>
-                      <div><div className="w">FROM</div><div style={{ font: "400 20px Fraunces,serif" }}>{p.perNight.toLocaleString("en-US")} <span className="note">ETB / night</span></div></div>
+                      <div><div className="w">FROM</div><div style={{ font: "400 20px Boska,serif" }}>{p.perNight.toLocaleString("en-US")} <span className="note">ETB / night</span></div></div>
                       <button className="pick" onClick={() => setSel(k)}>{sel === k ? "Selected ✓" : "Select both"}</button>
                     </div>
                   </div>
@@ -104,7 +104,7 @@ function Select() {
         <div className="bar" role="region" aria-label="Your selection">
           <div style={{ fontSize: 15 }}>{pairName(pair)} · Breakfast included</div>
           <div style={{ display: "flex", alignItems: "center", gap: 24 }}>
-            <span style={{ font: "400 22px Fraunces,serif" }}>{etb(pair.total)}</span>
+            <span style={{ font: "400 22px Boska,serif" }}>{etb(pair.total)}</span>
             <button className="btn" onClick={() => router.push(`/checkout?room=${pair.a}&room2=${pair.b}&in=${from}&out=${to}&guests=${guests}&ages=${ages}&connect=${connect[sel!] ? 1 : 0}`)}>Continue to details</button>
           </div>
         </div>
@@ -113,7 +113,7 @@ function Select() {
         <div className="bar" role="region" aria-label="Your selection">
           <div style={{ fontSize: 15 }}>{chosen.name}{chosen.bedChoice ? ` · ${o.bed === "king" ? "King" : "Twin"} bed` : ""} · Breakfast included</div>
           <div style={{ display: "flex", alignItems: "center", gap: 24 }}>
-            <span style={{ font: "400 22px Fraunces,serif" }}>{etb(total)}</span>
+            <span style={{ font: "400 22px Boska,serif" }}>{etb(total)}</span>
             <button className="btn" onClick={() => router.push(`/checkout?room=${chosen.slug}&in=${from}&out=${to}&guests=${guests}&ages=${q.get("ages") ?? ""}&bed=${o.bed}`)}>Continue to details</button>
           </div>
         </div>
