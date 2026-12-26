@@ -3,7 +3,7 @@ import { CONDITIONS } from "./policy";
 
 export type ConfirmationData = {
   ref: string; firstName: string; room: string; bedType: string | null; breakfast: boolean; checkIn: string; checkOut: string;
-  guests: number; total: number; link: string; offers?: string; extras?: string; checkInTime?: string; checkOutTime?: string; phone?: string; email?: string;
+  guests: number; total: number; link: string; offers?: string; extras?: string; receipt?: [string, number][]; checkInTime?: string; checkOutTime?: string; phone?: string; email?: string;
 };
 
 export const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
@@ -19,6 +19,7 @@ export function renderConfirmation(d: ConfirmationData) {
     ["Check-in", long(d.checkIn) + (d.checkInTime ? `, from ${d.checkInTime}` : "")],
     ["Check-out", long(d.checkOut) + (d.checkOutTime ? `, by ${d.checkOutTime}` : "")],
     ["Guests", String(d.guests)],
+    ...(d.receipt ?? []).map(([k, n]): [string, string] => [k, n < 0 ? `−${etb(-n)}` : etb(n)]),
     ["Total paid", etb(d.total)],
   ];
   const contact = [d.phone && `Phone: ${d.phone}`, d.email && `Email: ${d.email}`].filter(Boolean) as string[];

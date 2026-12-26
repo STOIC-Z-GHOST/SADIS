@@ -33,3 +33,8 @@ export function split(a: string, b: string, adults: number, ages: number[]) {
     }
   return best;
 }
+
+export const whyNot = (slug: string, adults: number, children: number) => {
+  const r = roomInfo(slug);
+  return adults > r.maxAdults ? `MAX ${r.maxAdults} ADULTS` : children > r.maxChildren ? `MAX ${r.maxChildren} ${r.maxChildren === 1 ? "CHILD" : "CHILDREN"}` : `MAX ${r.max} GUESTS`;
+};

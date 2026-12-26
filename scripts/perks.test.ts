@@ -1,5 +1,5 @@
 import assert from "node:assert";
-import { extrasFor, stayExtras } from "../src/lib/perks";
+import { extrasFor, receiptRows, stayExtras } from "../src/lib/perks";
 import { fits, split } from "../src/lib/room-info";
 
 let x = extrasFor("deluxe", 5, 2, [7], { meals: true, chauffeurDays: 2 });
@@ -16,4 +16,7 @@ assert.equal(fits("junior-suite", 4, 2), false);
 const two = [{ slug: "deluxe", adults: 2, ages: [] }, { slug: "deluxe", adults: 2, ages: [] }];
 assert.equal(stayExtras(two, 2, { airport: true, chauffeurDays: 1 }).total, 2500 + 6500);
 assert.equal(extrasFor("classic", 1, 1, [0, 1, 5], { meals: true }).total, 1800 + 900); // only the 5–11 band pays half
+const rows = receiptRows({ childAges: [], included: [], lines: [{ label: "Room 1: Lunch", amount: 100 }], price: { nights: 2, rooms: 1000, discount: 100, tax: 180 } }, "Stay longer");
+assert.equal(rows.reduce((t, r) => t + r[1], 0), 1000 - 100 + 100 + 180); // the rows add up to the total charged
+assert.equal(rows[2][0], "Lunch");
 console.log("perks ok");

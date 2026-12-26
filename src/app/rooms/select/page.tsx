@@ -3,6 +3,8 @@ import { Suspense, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Header from "@/components/Header";
 import { etb, stay } from "@/lib/fmt";
+import { agesFrom } from "@/lib/perks";
+import { whyNot } from "@/lib/room-info";
 import { PHOTOS } from "@/lib/photos";
 
 type R = { maxGuests: number; photo: string | null; totalNoBf: number; totalBf: number; offers: string[]; bfOffers: string[]; freeBfGuests: number; tooSmall: boolean; slug: string; name: string; blurb: string; bedChoice: boolean; breakfastRate: number; nights: number; roomsTotal: number; avgRate: number; available: boolean };
@@ -15,7 +17,7 @@ function Select() {
   const [from, to, guests] = [q.get("in") ?? "", q.get("out") ?? "", Number(q.get("guests")) || 2];
   const [rooms, setRooms] = useState<R[]>();
   const [pairs, setPairs] = useState<Pair[]>([]);
-  const [connect, setConnect] = useState<Record<string, boolean>>({});
+  const [connect, setConnect] = useState<string>(); // only one pair can carry the request
   const ages = q.get("ages") ?? "";
   const [taxRate, setTaxRate] = useState(0.18);
   const [err, setErr] = useState("");
@@ -68,7 +70,7 @@ function Select() {
                   </div>
                   <div className="note good">Breakfast included</div>
                   <div className="row" style={{ alignItems: "flex-end", marginTop: "auto" }}>
-                    <div><div className="w">{r.available ? "FROM" : r.tooSmall ? `MAX ${r.maxGuests} GUESTS. CHOOSE A LARGER SUITE OR 2 ROOMS` : "SOLD OUT FOR THESE DATES"}</div>{r.available && <div style={{ font: "400 20px Boska,serif" }}>{r.avgRate.toLocaleString("en-US")} <span className="note">ETB / night</span></div>}</div>
+                    <div><div className="w">{r.available ? "FROM" : r.tooSmall ? `${whyNot(r.slug, guests - agesFrom(ages).length, agesFrom(ages).length)}. CHOOSE A LARGER SUITE OR 2 ROOMS` : "SOLD OUT FOR THESE DATES"}</div>{r.available && <div style={{ font: "400 20px Boska,serif" }}>{r.avgRate.toLocaleString("en-US")} <span className="note">ETB / night</span></div>}</div>
                     <button className="pick" disabled={!r.available} onClick={() => setSel(r.slug)}>{on ? "Selected ✓" : "Select"}</button>
                   </div>
                 </div>
@@ -87,11 +89,11 @@ function Select() {
                   <div className="rb">
                     <h2 style={{ fontSize: 22 }}>{pairName(p)}</h2>
                     <div className="note good">Breakfast included</div>
-                    <label className="ck"><input type="checkbox" checked={!!connect[k]} onChange={(e) => setConnect({ ...connect, [k]: e.target.checked })} /> Request connecting rooms</label>
+                    <label className="ck"><input type="checkbox" checked={connect === k} onChange={(e) => { setConnect(e.target.checked ? k : undefined); if (e.target.checked) setSel(k); }} /> Request connecting rooms</label>
                     <div className="note">Subject to availability, not guaranteed.</div>
                     <div className="row" style={{ alignItems: "flex-end", marginTop: "auto" }}>
                       <div><div className="w">FROM</div><div style={{ font: "400 20px Boska,serif" }}>{p.perNight.toLocaleString("en-US")} <span className="note">ETB / night</span></div></div>
-                      <button className="pick" onClick={() => setSel(k)}>{sel === k ? "Selected ✓" : "Select both"}</button>
+                      <button className="pick" onClick={() => { setSel(k); if (connect !== k) setConnect(undefined); }}>{sel === k ? "Selected ✓" : "Select both"}</button>
                     </div>
                   </div>
                 </article>
@@ -105,7 +107,7 @@ function Select() {
           <div style={{ fontSize: 15 }}>{pairName(pair)} · Breakfast included</div>
           <div style={{ display: "flex", alignItems: "center", gap: 24 }}>
             <span style={{ font: "400 22px Boska,serif" }}>{etb(pair.total)}</span>
-            <button className="btn" onClick={() => router.push(`/checkout?room=${pair.a}&room2=${pair.b}&in=${from}&out=${to}&guests=${guests}&ages=${ages}&connect=${connect[sel!] ? 1 : 0}`)}>Continue to details</button>
+            <button className="btn" onClick={() => router.push(`/checkout?room=${pair.a}&room2=${pair.b}&in=${from}&out=${to}&guests=${guests}&ages=${ages}&connect=${connect === sel ? 1 : 0}`)}>Continue to details</button>
           </div>
         </div>
       )}

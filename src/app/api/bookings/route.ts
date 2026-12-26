@@ -62,7 +62,7 @@ export async function POST(req: Request) {
         ref: refs[i], txRef: i ? `${txRef}-b` : txRef, groupRef: rts.length > 1 ? refs[0] : null, roomTypeId: rt.id, checkIn: b.checkIn, checkOut: b.checkOut,
         guests: parts[i].adults + parts[i].ages.length, firstName: b.firstName, lastName: b.lastName, email: b.email, phone: b.phone, notes: b.notes,
         total: sub + Math.round(sub * prices[i].taxRate),
-        extras: { childAges: parts[i].ages, included: x.rooms[i].included, lines: x.rooms[i].lines, ...(i === 0 && x.airport ? { flight: b.flight, arrival: b.arrival } : {}), ...(i === 0 && b.crib && b.childAges.includes(0) ? { crib: true } : {}), ...(rts.length > 1 ? { partner: refs[1 - i], connecting: b.connecting } : {}) },
+        extras: { price: { nights: prices[i].nights, rooms: prices[i].rooms, discount: prices[i].rooms - prices[i].subtotal, tax: Math.round(sub * prices[i].taxRate) }, childAges: parts[i].ages, included: x.rooms[i].included, lines: x.rooms[i].lines, ...(i === 0 && x.airport ? { flight: b.flight, arrival: b.arrival } : {}), ...(i === 0 && b.crib && b.childAges.includes(0) ? { crib: true } : {}), ...(rts.length > 1 ? { partner: refs[1 - i], connecting: b.connecting } : {}) },
         offers: prices[i].applied.length ? prices[i].applied.map((a) => a.title).join(", ") : null, bedType: rt.bedChoice ? (b.bed ?? "king") : null, breakfast: true, holdExpiresAt: new Date(Date.now() + HOLD_MINUTES * 60_000),
       };
     })).returning();
@@ -79,6 +79,7 @@ export async function POST(req: Request) {
   } catch (e) {
     console.error(e);
     await db.update(bookings).set({ status: "cancelled" }).where(inArray(bookings.id, rows.map((x) => x.id))); // free the dates right away
-    return NextResponse.json({ error: "Payment could not be started. Please try again." }, { status: 502 });
+    const email = /email/i.test((e as Error).message);
+    return NextResponse.json({ error: email ? "Chapa did not accept this email address. Check it for typos and try again." : "Payment could not be started. Please try again." }, { status: email ? 400 : 502 });
   }
 }

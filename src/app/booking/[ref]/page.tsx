@@ -1,4 +1,4 @@
-import { extrasText } from "@/lib/perks";
+import { extrasText, receiptRows, type Extras } from "@/lib/perks";
 import { notFound } from "next/navigation";
 import { eq } from "drizzle-orm";
 import { db } from "@/db";
@@ -10,6 +10,17 @@ import Header from "@/components/Header";
 export const dynamic = "force-dynamic";
 const load = (ref: string) =>
   db.select({ b: bookings, room: roomTypes.name }).from(bookings).innerJoin(roomTypes, eq(roomTypes.id, bookings.roomTypeId)).where(eq(bookings.ref, ref)).then((r) => r[0]);
+
+const money = (n: number) => (n < 0 ? `−${etb(-n)}` : etb(n));
+function Receipt({ title, x, offers, total }: { title: string; x: Extras | null; offers: string | null; total: number }) {
+  return (
+    <div className="receipt">
+      <h3>{title}</h3>
+      {receiptRows(x, offers).map(([label, amount], i) => <div className={`row${amount < 0 ? " good" : ""}`} key={i}><span>{label}</span><span>{money(amount)}</span></div>)}
+      <div className="row total"><span>Total</span><span>{etb(total)}</span></div>
+    </div>
+  );
+}
 
 export default async function Booking({ params }: { params: Promise<{ ref: string }> }) {
   const { ref } = await params;
@@ -37,14 +48,14 @@ export default async function Booking({ params }: { params: Promise<{ ref: strin
             <div className="row"><span>Room</span><span>{room}</span></div>
             <div className="row"><span>Bed</span><span>{b.bedType ? (b.bedType === "twin" ? "Twin (requested)" : "King (requested)") : "King"}</span></div>
             <div className="row"><span>Breakfast</span><span>{b.breakfast ? "Included" : "Not included"}</span></div>
-            {b.extras && <div className="note">{extrasText(b.extras)}.</div>}
-            {b.offers && <div className="row"><span>Offers</span><span>{b.offers}</span></div>}
+            {b.extras && <div className="note">{extrasText(b.extras.price ? { ...b.extras, lines: [] } : b.extras)}.</div>}
+            {b.offers && !b.extras?.price && <div className="row"><span>Offers</span><span>{b.offers}</span></div>}
             <div className="row"><span>Check-in</span><span>{long(b.checkIn)}</span></div>
             <div className="row"><span>Check-out</span><span>{long(b.checkOut)}</span></div>
-            <div className="row" style={{ fontWeight: 500 }}><span>{other ? "This room" : "Total"}</span><span>{etb(b.total)}</span></div>
+            <Receipt title={other ? `${room} (${b.ref})` : "Price details"} x={b.extras} offers={b.offers} total={b.total} />
             {other && <>
-              <div className="row"><span>Second room: {other.room} ({other.b.ref})</span><span>{etb(other.b.total)}</span></div>
-              <div className="row" style={{ fontWeight: 500 }}><span>Total for both rooms</span><span>{etb(b.total + other.b.total)}</span></div>
+              <Receipt title={`${other.room} (${other.b.ref})`} x={other.b.extras} offers={other.b.offers} total={other.b.total} />
+              <div className="row total"><span>Total for both rooms</span><span>{etb(b.total + other.b.total)}</span></div>
             </>}
           </div>
           {(b.status === "expired" || b.status === "cancelled") && <a className="btn" href="/book">Choose new dates</a>}

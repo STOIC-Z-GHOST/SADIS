@@ -42,6 +42,9 @@ function Checkout() {
     e.preventDefault();
     const fd = new FormData(e.currentTarget);
     const f = (k: string) => String(fd.get(k) ?? "");
+    const email = f("email").trim();
+    // Endings that are never real, so they are certainly typos.
+    if (/\.(con|coi|cmo|comm|ocm)$/i.test(email)) { setErr(`Check your email address: did you mean ${email.replace(/\.[a-z]+$/i, ".com")}?`); return; }
     setBusy(true); setErr("");
     const res = await fetch("/api/bookings", {
       method: "POST", headers: { "Content-Type": "application/json" },

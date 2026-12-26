@@ -118,3 +118,4 @@ h1,h2,h3{font-family:Boska,Georgia,serif;font-weight:400}
 .inc3{display:flex;flex-wrap:wrap;gap:16px;margin-top:12px}.inc3>div{flex:1;min-width:180px;border-top:2px solid #D9A21B;padding-top:10px}.inc3 h3,.inc3 p{margin:0}
 .groups{display:grid;grid-template-columns:1fr 1fr;gap:16px 24px}.groups h3{margin:0 0 4px;font-size:17px}.detail .groups ul{columns:1;margin:0}
 .compare{overflow-x:auto;margin-top:16px}.compare table{border-collapse:collapse;background:#fff;font-size:14px;min-width:900px;width:100%}.compare th,.compare td{border:1px solid #eadfcd;padding:10px;text-align:left;vertical-align:top}.compare tr>th:first-child{position:sticky;left:0;background:#fff}
+.receipt{border-top:1px solid #e3d6c2;padding-top:12px;display:flex;flex-direction:column;gap:8px}.receipt h3{margin:0;font-size:18px}.row.total{font-weight:600}

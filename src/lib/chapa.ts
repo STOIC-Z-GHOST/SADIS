@@ -23,7 +23,7 @@ export async function initialize(p: { amount: number; email: string; firstName: 
   });
   const json = await res.json().catch(() => ({}));
   const url = json?.data?.checkout_url;
-  if (!res.ok || !url) throw new Error(`Chapa initialize failed: ${json?.message ?? res.status}`);
+  if (!res.ok || !url) throw new Error(`Chapa initialize failed: ${JSON.stringify(json?.message ?? res.status)}`);
   return url as string;
 }
 

@@ -44,7 +44,7 @@ export function extrasFor(slug: string, nights: number, adults: number, ages: nu
 }
 
 // Stored with the booking, so staff, the guest and the email all see what was bought.
-export type Extras = { childAges: number[]; included: string[]; lines: Line[]; flight?: string; arrival?: string; partner?: string; connecting?: boolean; crib?: boolean };
+export type Extras = { price?: { nights: number; rooms: number; discount: number; tax: number }; childAges: number[]; included: string[]; lines: Line[]; flight?: string; arrival?: string; partner?: string; connecting?: boolean; crib?: boolean };
 
 // Ages are collected as bands, stored as the lowest age that sets the price.
 export const ageBand = (a: number) => (a === 0 ? "0–12 months" : a < 5 ? "1–4 years" : "5–11 years");
@@ -74,4 +74,17 @@ export function stayExtras(rooms: { slug: string; adults: number; ages: number[]
       return shared ? t : `${t} (room ${i + 1})`;
     })))], days: each[0].days, airport: airportFree || !!c.airport,
     lines: each.flatMap((x, i) => (rooms.length > 1 ? x.lines.map((l) => ({ ...l, label: `Room ${i + 1}: ${l.label}` })) : x.lines)), total: each.reduce((t, x) => t + x.total, 0) };
+}
+
+// The receipt for one room, as [label, amount]. Older bookings have no stored price parts, so they get no rows.
+export function receiptRows(x: Extras | null | undefined, offers?: string | null): [string, number][] {
+  if (!x?.price) return [];
+  const { nights, rooms, discount, tax } = x.price;
+  const net = rooms - discount + x.lines.reduce((t, l) => t + l.amount, 0);
+  return [
+    [`Room, ${nights} ${nights === 1 ? "night" : "nights"}`, rooms],
+    ...(discount > 0 ? [[offers || "Discount", -discount] as [string, number]] : []),
+    ...x.lines.map((l): [string, number] => [l.label.replace(/^Room \d: /, ""), l.amount]),
+    [`Taxes and fees (${net ? Math.round((tax / net) * 100) : 0}%)`, tax],
+  ];
 }
