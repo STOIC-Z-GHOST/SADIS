@@ -2,6 +2,7 @@
 import { Suspense, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import Header from "@/components/Header";
+import PerksBox from "@/components/PerksBox";
 import Conditions from "@/components/Conditions";
 import { etb, stay } from "@/lib/fmt";
 import { fits, split } from "@/lib/room-info";
@@ -18,6 +19,7 @@ function Checkout() {
   const adults = Math.max(1, guests - ages.length);
   const [c, setC] = useState<Choices>({});
   const [agree, setAgree] = useState(false);
+  const [perks, setPerks] = useState<{ email: string; token: string }>();
   const room2 = q.get("room2") ?? undefined;
   const connecting = q.get("connect") === "1";
   const parts = room2 ? split(room, room2, adults, ages) : fits(room, adults, ages.length) ? [{ adults, ages }] : null;
@@ -29,14 +31,14 @@ function Checkout() {
 
   const sizes = stayRooms.map((r) => `${r.slug}:${r.adults + r.ages.length}`).join(",");
   useEffect(() => {
-    Promise.all(sizes.split(",").map((s) => { const [slug, n] = s.split(":"); return fetch(`/api/quote?room=${slug}&in=${from}&out=${to}&guests=${n}`).then((r) => r.json() as Promise<Quote>); })).then((all) => {
+    Promise.all(sizes.split(",").map((s) => { const [slug, n] = s.split(":"); return fetch(`/api/quote?room=${slug}&in=${from}&out=${to}&guests=${n}`, { headers: perks ? { "x-perks": perks.token } : {} }).then((r) => r.json() as Promise<Quote>); })).then((all) => {
       const bad = all.find((a) => a.error);
       setQuotes(all);
       setQuote(bad ?? { ...all[0], rooms: all.reduce((t, a) => t + a.rooms, 0), discount: all.reduce((t, a) => t + a.discount, 0), subtotal: all.reduce((t, a) => t + a.subtotal, 0),
         applied: [...new Map(all.flatMap((a) => a.applied).map((a) => [a.title, a])).values()], available: all.every((a) => a.available),
         room: { name: all.map((a) => a.room?.name).join(" + "), bedChoice: all.some((a) => a.room?.bedChoice) } });
     });
-  }, [sizes, from, to]);
+  }, [sizes, from, to, perks]);
 
   async function submit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -48,16 +50,17 @@ function Checkout() {
     setBusy(true); setErr("");
     const res = await fetch("/api/bookings", {
       method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ agree, crib: !!f("crib"), room, room2, connecting, checkIn: from, checkOut: to, guests, bed, childAges: ages, ...c, flight: f("flight") || undefined, arrival: f("arrival") || undefined, firstName: f("firstName"), lastName: f("lastName"), email: f("email"), phone: f("phone") || undefined, notes: f("notes") || undefined }),
+      body: JSON.stringify({ perks: perks?.token, agree, crib: !!f("crib"), room, room2, connecting, checkIn: from, checkOut: to, guests, bed, childAges: ages, ...c, flight: f("flight") || undefined, arrival: f("arrival") || undefined, firstName: f("firstName"), lastName: f("lastName"), email: f("email"), phone: f("phone") || undefined, notes: f("notes") || undefined }),
     });
     const j = await res.json().catch(() => ({}));
     if (res.ok && j.checkoutUrl) { window.location.href = j.checkoutUrl; return; }
+    if (res.status === 401) setPerks(undefined);
     setErr(j.error ?? "Something went wrong. Please try again."); setBusy(false);
   }
 
   const tooMany = !parts;
   const bad = !quote || !!quote.error || !quote.available || tooMany;
-  const x = quote && !quote.error ? stayExtras(stayRooms, quote.nights, c) : undefined;
+  const x = quote && !quote.error ? stayExtras(stayRooms, quote.nights, { ...c, elite: !!perks }) : undefined;
   // Taxed room by room, exactly as the server does.
   const tax = x ? x.rooms.reduce((t, r, i) => t + Math.round(((quotes[i]?.subtotal ?? 0) + r.total) * quote!.taxRate), 0) : 0;
   const car = carPrices(guests);
@@ -76,9 +79,10 @@ function Checkout() {
             <section className="card">
               <h2>Guest details</h2>
               <div className="row"><label className="fld">First name<input name="firstName" required maxLength={60} autoComplete="given-name" /></label><label className="fld">Last name<input name="lastName" required maxLength={60} autoComplete="family-name" /></label></div>
-              <div className="row"><label className="fld">Email<input name="email" type="email" required autoComplete="email" /></label><label className="fld">Phone<input name="phone" type="tel" placeholder="09…" autoComplete="tel" /></label></div>
+              <div className="row"><label className="fld">Email<input name="email" type="email" required autoComplete="email" key={perks?.email ?? ""} defaultValue={perks?.email} readOnly={!!perks} /></label><label className="fld">Phone<input name="phone" type="tel" placeholder="09…" autoComplete="tel" /></label></div>
               <label className="fld">Special requests (optional)<textarea name="notes" rows={2} maxLength={500} /></label>
             </section>
+            <PerksBox unlocked={!!perks} onUnlock={(email, token) => setPerks({ email, token })} />
             {x && quote && (<>
               <section className="card">
                 <h2>Included free</h2>
@@ -86,7 +90,7 @@ function Checkout() {
               </section>
               {Object.values(x.can).some(Boolean) && <section className="card">
                 <h2>Add to your stay</h2>
-                {x.can.meals && tick("meals", "Lunch and dinner", `${etb(PRICES.mealAdult)} per adult${ages.length ? `, ${etb(PRICES.mealChild)} per child (5–11), free under age 5` : ""} · ${quote.nights} ${quote.nights === 1 ? "night" : "nights"}`, stayExtras(stayRooms, quote.nights, { meals: true }).total)}
+                {x.can.meals && tick("meals", "Lunch and dinner", `${etb(PRICES.mealAdult)} per adult${ages.length ? `, ${etb(PRICES.mealChild)} per child (5–11), free under age 5` : ""} · ${quote.nights} ${quote.nights === 1 ? "night" : "nights"}`, stayExtras(stayRooms, quote.nights, { meals: true, elite: !!perks }).total)}
                 {x.can.inRoomBreakfast && tick("inRoomBreakfast", "In-room breakfast", `${etb(PRICES.inRoomBreakfast)} flat delivery fee per day`, PRICES.inRoomBreakfast * quote.nights)}
                 {x.can.airport && tick("airport", "Airport pickup and drop-off", "Free on stays of 3 nights or more", car.airport)}
                 {x.can.chauffeur && <div className="add"><span><b>City Chauffeur Pass</b><br /><span className="note">Car and driver, up to 8 hours a day, within Addis, 6 AM – 10 PM. {etb(car.chauffeur)} per day.</span></span>
@@ -120,7 +124,7 @@ function Checkout() {
               <div className="note" style={{ fontSize: 15 }}>{quote.room?.bedChoice ? `${bed === "king" ? "King" : "Twin"} bed (request)` : "King bed"} · <a href={`/rooms/select?in=${from}&out=${to}&guests=${guests}&ages=${ages.join(",")}&room=${room}`} style={{ color: "var(--terra)" }}>Change</a></div>
               <div className="sum">
                 <div className="row"><span>Rooms</span><span>{etb(quote.rooms)}</span></div>
-                {quote.discount > 0 && <div className="row good"><span>{quote.applied.filter((a) => a.kind !== "weekend_breakfast").map((a) => `${a.title} (−${a.percent}%)`).join(", ")}</span><span>−{etb(quote.discount)}</span></div>}
+                {quote.discount > 0 && <div className="row good"><span>{quote.applied.filter((a) => a.kind !== "weekend_breakfast").map((a) => (a.percent ? `${a.title} (−${a.percent}%)` : a.title)).join(", ")}</span><span>−{etb(quote.discount)}</span></div>}
                 {x?.lines.map((l, i) => l.detail ? (
                   <details key={i}><summary className="row"><span>{l.label} ▾</span><span>{etb(l.amount)}</span></summary>{l.detail.map((d) => <div className="note" key={d}>{d}</div>)}</details>
                 ) : <div className={`row${l.amount < 0 ? " good" : ""}`} key={i}><span>{l.label}</span><span>{l.amount < 0 ? `−${etb(-l.amount)}` : etb(l.amount)}</span></div>)}

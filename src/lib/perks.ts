@@ -5,7 +5,7 @@ export const PRICES = { mealAdult: 1800, mealChild: 900, inRoomBreakfast: 300, a
 const SUITES = ["executive-suite", "diplomatic-suite", "presidential-suite"];
 const TOP = ["diplomatic-suite", "presidential-suite"];
 
-export type Choices = { meals?: boolean; inRoomBreakfast?: boolean; airport?: boolean; chauffeurDays?: number; party?: number };
+export type Choices = { meals?: boolean; inRoomBreakfast?: boolean; airport?: boolean; chauffeurDays?: number; party?: number; elite?: boolean };
 
 export const carPrices = (party: number) => party >= 4 ? { airport: PRICES.airportLarge, chauffeur: PRICES.chauffeurLarge } : { airport: PRICES.airport, chauffeur: PRICES.chauffeur };
 export type Line = { label: string; amount: number; detail?: string[] };
@@ -14,7 +14,7 @@ export function extrasFor(slug: string, nights: number, adults: number, ages: nu
   const suite = SUITES.includes(slug), top = TOP.includes(slug);
   const half = ages.filter((a) => a >= 5).length, free = ages.length - half;
   const f = (n: number) => n.toLocaleString("en-US");
-  const airportFree = suite || nights >= 3;
+  const airportFree = suite || nights >= 3 || !!c.elite;
   const car = carPrices(c.party ?? adults + ages.length);
   const can = { meals: !suite, inRoomBreakfast: !suite, airport: !airportFree, chauffeur: !top };
   const included = ["Breakfast for every guest"];
@@ -33,12 +33,15 @@ export function extrasFor(slug: string, nights: number, adults: number, ages: nu
       ...(half ? [`${half} ${half === 1 ? "child" : "children"} (5–11) × ${f(PRICES.mealChild)} × ${nights}: ${f(k)} ETB`] : []),
     ] });
     // The welcome dinner is free, so it comes off the meal plan (dinner is half of a day's lunch and dinner).
-    if (welcome) lines.push({ label: "Free welcome dinner", amount: -(adults * PRICES.mealAdult + half * PRICES.mealChild) / 2 });
+    const dinner = welcome ? (adults * PRICES.mealAdult + half * PRICES.mealChild) / 2 : 0;
+    if (dinner) lines.push({ label: "Free welcome dinner", amount: -dinner });
+    if (c.elite) lines.push({ label: "Returning guest, 20% off meals", amount: -Math.round((a + k - dinner) * 0.2) });
   }
   if (can.inRoomBreakfast && c.inRoomBreakfast) lines.push({ label: "In-room breakfast delivery", amount: PRICES.inRoomBreakfast * nights });
   if (can.airport && c.airport) lines.push({ label: "Airport pickup and drop-off", amount: car.airport });
   const days = can.chauffeur ? Math.max(0, Math.min(nights, Math.floor(c.chauffeurDays ?? 0))) : 0;
   if (days) lines.push({ label: `City Chauffeur, ${days} ${days === 1 ? "day" : "days"}`, amount: car.chauffeur * days });
+  if (days && c.elite) lines.push({ label: "Returning guest, 20% off chauffeur", amount: -Math.round(car.chauffeur * days * 0.2) });
 
   return { can, included, lines, days, airport: airportFree || !!c.airport, total: lines.reduce((t, l) => t + l.amount, 0) };
 }
@@ -62,7 +65,7 @@ export const agesFrom = (s: string | null) => (s ? s.split(",").map(Number).filt
 // One or two rooms. Meals follow each room's type; cars are charged once for the whole group.
 export function stayExtras(rooms: { slug: string; adults: number; ages: number[] }[], nights: number, c: Choices) {
   const party = rooms.reduce((t, r) => t + r.adults + r.ages.length, 0);
-  const free = rooms.map((r) => extrasFor(r.slug, nights, r.adults, r.ages, {}).can);
+  const free = rooms.map((r) => extrasFor(r.slug, nights, r.adults, r.ages, { elite: c.elite }).can);
   const airportFree = free.some((x) => !x.airport), carFree = free.some((x) => !x.chauffeur);
   const each = rooms.map((r, i) => extrasFor(r.slug, nights, r.adults, r.ages, {
     ...c, party, airport: i === 0 && !airportFree && c.airport, chauffeurDays: i === 0 && !carFree ? c.chauffeurDays : 0,

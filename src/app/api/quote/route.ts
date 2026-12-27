@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { eq } from "drizzle-orm";
 import { db } from "@/db";
 import { roomTypes } from "@/db/schema";
+import { emailFromToken, isElite } from "@/lib/elite";
 import { quote } from "@/lib/pricing";
 import { loadOffers, loadSeasonRates, maxBooked, todayInAddis } from "@/lib/data";
 
@@ -16,8 +17,10 @@ export async function GET(req: Request) {
   const [rt] = await db.select().from(roomTypes).where(eq(roomTypes.slug, slug));
   if (!rt || !rt.active) return NextResponse.json({ error: "Unknown room" }, { status: 404 });
   try {
+    const email = emailFromToken(req.headers.get("x-perks"));
+    const elite = !!email && (await isElite(email));
     const price = quote(checkIn, checkOut, rt.baseRate, await loadSeasonRates(db, rt.id), Number(process.env.TAX_RATE ?? 0.18),
-      { guests, breakfastRate: q.get("bf") === "1" ? rt.breakfastRate : 0 }, { today: todayInAddis(), offers: await loadOffers(db) });
+      { guests, breakfastRate: q.get("bf") === "1" ? rt.breakfastRate : 0 }, { today: todayInAddis(), offers: await loadOffers(db), elite });
     const free = rt.units - (await maxBooked(db, rt.id, checkIn, checkOut));
     return NextResponse.json({ ...price, currency: "ETB", available: free > 0, room: { name: rt.name, bedChoice: rt.bedChoice } });
   } catch (e) {

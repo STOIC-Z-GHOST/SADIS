@@ -52,3 +52,10 @@ export async function notifyStaff(id: string, headline: string) {
     await send({ to, subject: `${headline} · ${b.ref}`, text: lines.join("\n"), html: `<div style="font-family:Arial,sans-serif;font-size:15px;line-height:1.6">${lines.map(esc).join("<br>")}</div>`, key: `staff-${b.id}-${headline.length}-${Date.now() / 86_400_000 | 0}` });
   } catch (e) { console.error(e); }
 }
+
+export async function sendPerkCode(to: string, code: string) {
+  const text = `Your Sadis returning-guest code is ${code}. It lasts 10 minutes. If you did not ask for it, you can ignore this email.`;
+  const sent = await send({ to, subject: "Your Sadis code", text, html: `<p style="font-family:Arial,sans-serif;font-size:16px">${esc(text)}</p>`, key: `perk-${to}-${Date.now()}` });
+  // On your own computer only, show the code so the flow can be tried without an email service.
+  if (!sent && process.env.NODE_ENV !== "production") console.log(`Returning-guest code for ${to}: ${code}`);
+}

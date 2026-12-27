@@ -6,6 +6,17 @@ export const offerKind = pgEnum("offer_kind", ["long_stay", "early_booking", "we
 export const bookingStatus = pgEnum("booking_status", ["pending", "paid", "review", "cancelled", "expired"]);
 
 // Low season = the room's baseRate. High/peak seasons override it on their dates.
+// One-time codes for returning-guest perks.
+export const perkCodes = pgTable("perk_codes", {
+  email: text("email").primaryKey(),
+  codeHash: text("code_hash").notNull(),
+  expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+  sentAt: timestamp("sent_at", { withTimezone: true }).notNull(),
+  attempts: integer("attempts").notNull().default(0),
+  day: text("day").notNull(),
+  sends: integer("sends").notNull().default(1),
+});
+
 export const roomTypes = pgTable("room_types", {
   id: serial("id").primaryKey(),
   slug: text("slug").notNull().unique(),

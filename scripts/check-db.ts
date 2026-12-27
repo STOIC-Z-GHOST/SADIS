@@ -7,6 +7,7 @@ const NEED: Record<string, string[]> = {
   room_types: ["slug", "name", "blurb", "units", "base_rate", "breakfast_rate", "bed_choice", "sort", "active", "photo"],
   bookings: ["ref", "tx_ref", "bed_type", "breakfast", "email_sent_at", "offers", "extras", "group_ref"],
   offers: ["kind", "title", "percent", "min_nights", "days_ahead", "free_guests", "active"],
+  perk_codes: ["email", "code_hash", "attempts", "sends"],
   seasons: ["name", "starts_on", "ends_on"], season_rates: ["nightly_rate"], staff: ["email", "password_hash"],
 };
 console.log("Database host:", new URL(process.env.DATABASE_URL!).hostname, "(compare with the DATABASE_URL in Vercel)");

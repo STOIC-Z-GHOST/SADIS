@@ -53,6 +53,7 @@ export default async function Home() {
             <h2>Offers</h2>
             <div className="offers">{offers.map((o) => <div className="card" key={o.id}><h3>{o.title}</h3><p>{describe(o)}</p></div>)}<div className="card"><h3>Weekend brunch and late checkout</h3><p>Brunch until 2 PM, and Sunday checkout at 3 PM, subject to availability.</p></div></div>
             <p className="note">Discounts are applied automatically at checkout.</p>
+          <div className="elite"><h3>Returning guests: every fifth night is free</h3><p>After three stays with us, book five nights and pay for four. Claim it at checkout with your email.</p></div>
           </div>
         )}
         <section className="pad wrap" id="amenities">
