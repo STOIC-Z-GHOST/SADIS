@@ -1,4 +1,5 @@
-import { NextResponse } from "next/server";
+import { offerFreed } from "@/lib/waitlist";
+import { after, NextResponse } from "next/server";
 import { db } from "@/db";
 import { fits, roomInfo, split } from "@/lib/room-info";
 import { agesFrom } from "@/lib/perks";
@@ -34,6 +35,7 @@ export async function GET(req: Request) {
     const all = adults > 1 && guests > 2 ? rooms.flatMap((a, i) => rooms.slice(i).filter((z) => a.open && (z === a ? a.two : z.open) && split(a.slug, z.slug, adults, ages))
       .map((z) => ({ a: a.slug, b: z.slug, perNight: a.avgRate + z.avgRate, total: a.totalNoBf + z.totalNoBf }))).sort((x, y) => x.total - y.total) : [];
     const pairs = [...new Set([all[0], all.find((p) => p.a === p.b && p !== all[0]), all.find((p) => /executive|diplomatic|presidential/.test(p.a + p.b) && p !== all[0])].filter((p) => !!p))];
+    after(() => offerFreed().catch(console.error));
     return NextResponse.json({ taxRate, rooms, pairs });
   } catch (e) {
     return NextResponse.json({ error: (e as Error).message }, { status: 400 });

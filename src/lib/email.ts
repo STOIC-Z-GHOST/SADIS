@@ -1,3 +1,4 @@
+import { kindOf } from "./rates";
 import { extrasText, receiptRows } from "./perks";
 import { eq } from "drizzle-orm";
 import { db } from "@/db";
@@ -31,7 +32,7 @@ export async function sendConfirmation(id: string) {
     const { b } = r;
     const msg = renderConfirmation({
       ref: b.ref, firstName: b.firstName, room: r.room, bedType: b.bedType, breakfast: b.breakfast, checkIn: b.checkIn, checkOut: b.checkOut,
-      guests: b.guests, total: b.total, offers: b.offers ?? undefined, extras: extrasText(b.extras?.price ? { ...b.extras, lines: [] } : b.extras) || undefined, receipt: receiptRows(b.extras, b.offers), link: `${process.env.SITE_URL}/booking/${b.ref}`,
+      guests: b.guests, total: b.total, offers: b.offers ?? undefined, extras: extrasText(b.extras?.price ? { ...b.extras, lines: [] } : b.extras) || undefined, receipt: receiptRows(b.extras, b.offers), policy: b.extras?.policy ? kindOf(b.extras.policy) : "flex", link: `${process.env.SITE_URL}/booking/${b.ref}`,
       checkInTime: process.env.CHECKIN_TIME || undefined, checkOutTime: process.env.CHECKOUT_TIME || undefined,
       phone: process.env.HOTEL_PHONE || undefined, email: process.env.HOTEL_EMAIL || undefined,
     });
@@ -58,4 +59,10 @@ export async function sendPerkCode(to: string, code: string) {
   const sent = await send({ to, subject: "Your Sadis code", text, html: `<p style="font-family:Arial,sans-serif;font-size:16px">${esc(text)}</p>`, key: `perk-${to}-${Date.now()}` });
   // On your own computer only, show the code so the flow can be tried without an email service.
   if (!sent && process.env.NODE_ENV !== "production") console.log(`Sadis code for ${to}: ${code}`);
+}
+
+export async function sendOffer(to: string, room: string, link: string, ref: string) {
+  const text = `Your ${room} is now available and held for you for 4 hours. See the price and switch here: ${link}`;
+  await send({ to, subject: `${room} is available · Sadis`, text, html: `<p style="font-family:Arial,sans-serif;font-size:16px">Your ${esc(room)} is now available and held for you for 4 hours.</p><p><a href="${esc(link)}">See the price and switch</a></p>`, key: `offer-${ref}` });
+  if (process.env.NODE_ENV !== "production") console.log(`Offer for ${to}: ${link}`);
 }

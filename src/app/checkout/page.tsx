@@ -3,12 +3,13 @@ import { Suspense, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import Header from "@/components/Header";
 import PerksBox from "@/components/PerksBox";
+import { ROOM_DEFS } from "../../../scripts/rooms";
 import Conditions from "@/components/Conditions";
 import { etb, stay } from "@/lib/fmt";
 import { fits, split } from "@/lib/room-info";
 import { ageBand, agesFrom, carPrices, stayExtras, PRICES, type Choices } from "@/lib/perks";
 
-type Quote = { discount: number; applied: { kind: string; title: string; percent: number }[]; freeBfGuests: number; nights: number; rooms: number; breakfast: number; subtotal: number; tax: number; taxRate: number; total: number; available: boolean; error?: string; room?: { name: string; bedChoice: boolean } };
+type Quote = { discount: number; applied: { kind: string; title: string; percent: number }[]; freeBfGuests: number; nights: number; rooms: number; holiday: boolean; nonrefSaving: number; breakfast: number; subtotal: number; tax: number; taxRate: number; total: number; available: boolean; error?: string; room?: { name: string; bedChoice: boolean } };
 
 function Checkout() {
   const q = useSearchParams();
@@ -19,6 +20,8 @@ function Checkout() {
   const adults = Math.max(1, guests - ages.length);
   const [c, setC] = useState<Choices>({});
   const [agree, setAgree] = useState(false);
+  const wait = q.get("wait") ?? undefined;
+  const [plan, setPlan] = useState<"flex" | "nonref">("flex");
   const [perks, setPerks] = useState<{ email: string; token: string }>();
   const room2 = q.get("room2") ?? undefined;
   const connecting = q.get("connect") === "1";
@@ -31,14 +34,14 @@ function Checkout() {
 
   const sizes = stayRooms.map((r) => `${r.slug}:${r.adults + r.ages.length}`).join(",");
   useEffect(() => {
-    Promise.all(sizes.split(",").map((s) => { const [slug, n] = s.split(":"); return fetch(`/api/quote?room=${slug}&in=${from}&out=${to}&guests=${n}`, { headers: perks ? { "x-perks": perks.token } : {} }).then((r) => r.json() as Promise<Quote>); })).then((all) => {
+    Promise.all(sizes.split(",").map((s) => { const [slug, n] = s.split(":"); return fetch(`/api/quote?room=${slug}&in=${from}&out=${to}&guests=${n}&plan=${plan}`, { headers: perks ? { "x-perks": perks.token } : {} }).then((r) => r.json() as Promise<Quote>); })).then((all) => {
       const bad = all.find((a) => a.error);
       setQuotes(all);
       setQuote(bad ?? { ...all[0], rooms: all.reduce((t, a) => t + a.rooms, 0), discount: all.reduce((t, a) => t + a.discount, 0), subtotal: all.reduce((t, a) => t + a.subtotal, 0),
-        applied: [...new Map(all.flatMap((a) => a.applied).map((a) => [a.title, a])).values()], available: all.every((a) => a.available),
+        applied: [...new Map(all.flatMap((a) => a.applied).map((a) => [a.title, a])).values()], available: all.every((a) => a.available), holiday: all.some((a) => a.holiday), nonrefSaving: all.every((a) => a.nonrefSaving > 0) ? all.reduce((t, a) => t + a.nonrefSaving, 0) : 0,
         room: { name: all.map((a) => a.room?.name).join(" + "), bedChoice: all.some((a) => a.room?.bedChoice) } });
     });
-  }, [sizes, from, to, perks]);
+  }, [sizes, from, to, perks, plan]);
 
   async function submit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -50,7 +53,7 @@ function Checkout() {
     setBusy(true); setErr("");
     const res = await fetch("/api/bookings", {
       method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ perks: perks?.token, agree, crib: !!f("crib"), room, room2, connecting, checkIn: from, checkOut: to, guests, bed, childAges: ages, ...c, flight: f("flight") || undefined, arrival: f("arrival") || undefined, firstName: f("firstName"), lastName: f("lastName"), email: f("email"), phone: f("phone") || undefined, notes: f("notes") || undefined }),
+      body: JSON.stringify({ plan, wait, perks: perks?.token, agree, crib: !!f("crib"), room, room2, connecting, checkIn: from, checkOut: to, guests, bed, childAges: ages, ...c, flight: f("flight") || undefined, arrival: f("arrival") || undefined, firstName: f("firstName"), lastName: f("lastName"), email: f("email"), phone: f("phone") || undefined, notes: f("notes") || undefined }),
     });
     const j = await res.json().catch(() => ({}));
     if (res.ok && j.checkoutUrl) { window.location.href = j.checkoutUrl; return; }
@@ -82,6 +85,12 @@ function Checkout() {
               <div className="row"><label className="fld">Email<input name="email" type="email" required autoComplete="email" key={perks?.email ?? ""} defaultValue={perks?.email} readOnly={!!perks} /></label><label className="fld">Phone<input name="phone" type="tel" placeholder="09…" autoComplete="tel" /></label></div>
               <label className="fld">Special requests (optional)<textarea name="notes" rows={2} maxLength={500} /></label>
             </section>
+            {wait && <section className="card"><h2>Waitlist</h2><div>This room is your backup. If the {ROOM_DEFS.find((r) => r.slug === wait)?.name ?? "other room"} becomes free, we email you and hold it for 4 hours. Free to join, not guaranteed.</div></section>}
+            {quote && !quote.error && <section className="card">
+              <h2>Your rate</h2>
+              <label className="ck"><input type="radio" name="plan" checked={plan === "flex"} onChange={() => setPlan("flex")} /><span><b>{quote.holiday ? "Flexible, holiday rule" : "Flexible"}</b><br /><span className="note">{quote.holiday ? "Full refund 14 days or more before, 50% charged 7 to 14 days before, none after that." : "Free cancellation until 48 hours before check-in, then the first night is charged."}</span></span></label>
+              {!wait && quote.nonrefSaving > 0 && <label className="ck"><input type="radio" name="plan" checked={plan === "nonref"} onChange={() => setPlan("nonref")} /><span><b>Non-refundable, save {etb(quote.nonrefSaving)} more</b><br /><span className="note">No refund if you cancel or do not arrive.</span></span></label>}
+            </section>}
             <PerksBox unlocked={!!perks} onUnlock={(email, token) => setPerks({ email, token })} />
             {x && quote && (<>
               <section className="card">
@@ -105,7 +114,7 @@ function Checkout() {
             {ages.includes(0) && <section className="card"><label className="ck"><input type="checkbox" name="crib" /> I need a crib (subject to availability)</label></section>}
             <section className="card">
               <h2>Booking conditions</h2>
-              <Conditions />
+              <Conditions kind={plan === "nonref" && quote && quote.nonrefSaving > 0 ? "nonref" : quote?.holiday ? "holiday" : "flex"} />
               <label className="ck agree"><input type="checkbox" required checked={agree} onChange={(e) => setAgree(e.target.checked)} /> I agree to the booking conditions</label>
             </section>
             <section className="card">

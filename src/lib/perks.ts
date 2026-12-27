@@ -1,3 +1,4 @@
+import type { Policy } from "./rates";
 // What is included and what costs extra. Pure rules, shared by checkout (preview) and the server (the charge).
 // SAMPLE PRICES in ETB, before tax: replace with the hotel's real ones.
 export const PRICES = { mealAdult: 1800, mealChild: 900, inRoomBreakfast: 300, airport: 1500, chauffeur: 4500, airportLarge: 2500, chauffeurLarge: 6500 }; // "Large": a bigger car for 4 or more guests
@@ -47,12 +48,13 @@ export function extrasFor(slug: string, nights: number, adults: number, ages: nu
 }
 
 // Stored with the booking, so staff, the guest and the email all see what was bought.
-export type Extras = { price?: { nights: number; rooms: number; discount: number; tax: number }; childAges: number[]; included: string[]; lines: Line[]; flight?: string; arrival?: string; partner?: string; connecting?: boolean; crib?: boolean };
+export type Extras = { policy?: Policy; choices?: Choices; price?: { nights: number; rooms: number; discount: number; tax: number }; childAges: number[]; included: string[]; lines: Line[]; flight?: string; arrival?: string; partner?: string; connecting?: boolean; crib?: boolean };
 
 // Ages are collected as bands, stored as the lowest age that sets the price.
 export const ageBand = (a: number) => (a === 0 ? "0–12 months" : a < 5 ? "1–4 years" : "5–11 years");
 export const extrasText = (x: Extras | null | undefined) => !x ? "" : [
   x.partner ? `Two-room booking with ${x.partner}` : "",
+  x.policy ? (x.policy.plan === "nonref" ? "Non-refundable rate" : x.policy.holiday ? "Holiday cancellation rule" : "Flexible rate") : "",
   x.crib ? "Crib requested" : "",
   x.connecting ? "Connecting rooms requested (not guaranteed)" : "",
   x.childAges.length ? `Children's ages: ${x.childAges.map(ageBand).join(", ")}` : "",

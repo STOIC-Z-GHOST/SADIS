@@ -20,7 +20,7 @@ export async function GET(req: Request) {
     const email = emailFromToken(req.headers.get("x-perks"));
     const elite = !!email && (await isElite(email));
     const price = quote(checkIn, checkOut, rt.baseRate, await loadSeasonRates(db, rt.id), Number(process.env.TAX_RATE ?? 0.18),
-      { guests, breakfastRate: q.get("bf") === "1" ? rt.breakfastRate : 0 }, { today: todayInAddis(), offers: await loadOffers(db), elite });
+      { guests, breakfastRate: q.get("bf") === "1" ? rt.breakfastRate : 0 }, { today: todayInAddis(), offers: await loadOffers(db), elite, nonref: q.get("plan") === "nonref" });
     const free = rt.units - (await maxBooked(db, rt.id, checkIn, checkOut));
     return NextResponse.json({ ...price, currency: "ETB", available: free > 0, room: { name: rt.name, bedChoice: rt.bedChoice } });
   } catch (e) {

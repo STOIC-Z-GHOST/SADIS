@@ -2,6 +2,7 @@ import Link from "next/link";
 import Footer from "@/components/Footer";
 import Header from "@/components/Header";
 import { etb, stay as dates } from "@/lib/fmt";
+import { CANCEL } from "@/lib/policy";
 import { currentStay } from "@/lib/stay";
 import { Action, SignIn } from "./Forms";
 
@@ -23,6 +24,7 @@ export default async function MyStay() {
               <h2>{s.rows.map((r) => r.room).join(" + ")}</h2>
               <div>{s.main.ref} · {dates(s.main.checkIn, s.main.checkOut)}</div>
               <div><b>{s.paid ? "Confirmed" : s.main.status === "cancelled" ? "Cancelled" : "Not confirmed yet"}</b></div>
+              {s.waiting.map((w) => <div className="note" key={w.room}>Waitlist for {w.room}: {{ waiting: "waiting", offered: "offered, check your email", done: "switched", expired: "closed", left: "closed" }[w.status]}</div>)}
               <h3>Your perks</h3>
               <ul className="inc">{[...new Set(s.rows.flatMap((r) => [...(r.b.extras?.included ?? []), ...(r.b.extras?.lines.filter((l) => l.amount > 0).map((l) => l.label) ?? [])]))].map((t) => <li key={t}>{t}</li>)}</ul>
               {s.rows.map((r) => <Link className="more" key={r.b.ref} href={`/booking/${r.b.ref}`}>Receipt {s.rows.length > 1 ? r.b.ref : ""}</Link>)}
@@ -44,7 +46,8 @@ export default async function MyStay() {
             </div>}
             {s.canCancel && <div className="card">
               <h3>Need to cancel?</h3>
-              <p>{s.refund === s.total ? <>Free until <b>{s.deadline.toLocaleString("en-GB", { timeZone: "Africa/Addis_Ababa", day: "numeric", month: "short", hour: "numeric", minute: "2-digit", hour12: true })}</b> Addis time. After that, the first night is charged.</> : <>The free period has ended, so the first night is charged.</>} Your refund would be <b>{etb(s.refund)}</b>, sent within 10 business days.{s.rows.length > 1 && " Both rooms are cancelled together."}</p>
+              <p><b>{CANCEL[s.kind][0]}.</b> {s.kind === "flex" && s.refund === s.total && <>Free until <b>{s.deadline.toLocaleString("en-GB", { timeZone: "Africa/Addis_Ababa", day: "numeric", month: "short", hour: "numeric", minute: "2-digit", hour12: true })}</b> Addis time. </>}If you cancel now, your refund is <b>{etb(s.refund)}</b>{s.refund > 0 && ", sent within 10 business days"}.{s.rows.length > 1 && " Both rooms are cancelled together."}</p>
+              <Link className="more" href="/terms">Full cancellation rules</Link>
               <Action action="cancel" button="Cancel booking" confirm="This cannot be undone." />
               <p className="note">To change dates, contact reservations.</p>
             </div>}

@@ -16,7 +16,7 @@ export function seasonFor(date: string, seasons: SeasonRate[], baseRate: number)
 // Weekend breakfast makes breakfast free for up to N guests when the guest adds breakfast.
 export function quote(
   checkIn: string, checkOut: string, baseRate: number, seasons: SeasonRate[], taxRate = 0,
-  extras?: { guests: number; breakfastRate: number }, ctx?: { today: string; offers: Offer[]; elite?: boolean },
+  extras?: { guests: number; breakfastRate: number }, ctx?: { today: string; offers: Offer[]; elite?: boolean; nonref?: boolean },
 ) {
   const nights = nightsBetween(checkIn, checkOut);
   if (!(nights > 0)) throw new Error("Check-out must be after check-in");
@@ -34,7 +34,11 @@ export function quote(
   // Returning guests: the cheapest night in every five is free. It never adds to a percent offer; the bigger saving wins.
   const freeNights = ctx?.elite ? lines.map((l) => l.rate).sort((a, b) => a - b).slice(0, Math.floor(nights / 5)).reduce((t, n) => t + n, 0) : 0;
   const free = freeNights > percentOff;
-  const discount = free ? freeNights : percentOff;
+  const other = free ? freeNights : percentOff;
+  // The non-refundable 10% never stacks, and is only used when it saves more than anything else.
+  const nonrefOff = Math.round(rooms * 0.1), nonrefSaving = Math.max(0, nonrefOff - other);
+  const nonref = !!ctx?.nonref && nonrefSaving > 0;
+  const discount = nonref ? nonrefOff : other;
 
   const weekend = lines.some((l) => [5, 6].includes(new Date(l.date + "T00:00:00Z").getUTCDay()));
   const bfOffer = weekend ? offers.filter((o) => o.kind === "weekend_breakfast" && o.freeGuests > 0).sort((a, b) => b.freeGuests - a.freeGuests)[0] : undefined;
@@ -43,8 +47,8 @@ export function quote(
   const breakfast = extras ? paidGuests * nights * extras.breakfastRate : 0;
   const bfSaving = extras && bfOffer && extras.breakfastRate > 0 ? (extras.guests - paidGuests) * nights * extras.breakfastRate : 0;
 
-  const applied = [free ? { id: 0, kind: "elite", title: "Fifth night free", percent: 0 } as unknown as Offer : pct, bfSaving > 0 ? bfOffer : undefined].filter((o): o is Offer => !!o).map((o) => ({ id: o.id, kind: o.kind, title: o.title, percent: o.percent }));
+  const applied = [nonref ? { id: 0, kind: "elite", title: "Non-refundable rate", percent: 10 } as unknown as Offer : free ? { id: 0, kind: "elite", title: "Fifth night free", percent: 0 } as unknown as Offer : pct, bfSaving > 0 ? bfOffer : undefined].filter((o): o is Offer => !!o).map((o) => ({ id: o.id, kind: o.kind, title: o.title, percent: o.percent }));
   const subtotal = rooms - discount + breakfast;
   const tax = Math.round(subtotal * taxRate);
-  return { nights, lines, rooms, discount, breakfast, subtotal, tax, taxRate, total: subtotal + tax, applied, freeBfGuests };
+  return { nights, lines, rooms, discount, breakfast, subtotal, tax, taxRate, total: subtotal + tax, applied, freeBfGuests, nonref, nonrefSaving, holiday: lines.some((l) => l.kind !== "low") };
 }

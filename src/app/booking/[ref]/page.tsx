@@ -53,6 +53,7 @@ export default async function Booking({ params }: { params: Promise<{ ref: strin
             <div className="row"><span>Check-in</span><span>{long(b.checkIn)}</span></div>
             <div className="row"><span>Check-out</span><span>{long(b.checkOut)}</span></div>
             <Receipt title={other ? `${room} (${b.ref})` : "Price details"} x={b.extras} offers={b.offers} total={b.total} />
+            {b.credit > 0 && <div className="row note"><span>Paid with your earlier booking</span><span>{etb(b.credit)}</span></div>}
             {other && <>
               <Receipt title={`${other.room} (${other.b.ref})`} x={other.b.extras} offers={other.b.offers} total={other.b.total} />
               <div className="row total"><span>Total for both rooms</span><span>{etb(b.total + other.b.total)}</span></div>

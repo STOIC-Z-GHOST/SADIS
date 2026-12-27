@@ -7,6 +7,7 @@ import { todayInAddis } from "@/lib/data";
 import { notifyStaff } from "@/lib/email";
 import { clean, issueCode, sign, useCode } from "@/lib/elite";
 import { etb } from "@/lib/fmt";
+import { dropWaitlist, offerFreed } from "@/lib/waitlist";
 import { COOKIE, currentStay, stayPaid } from "@/lib/stay";
 
 const who = { ref: z.string().trim().toUpperCase().max(20), email: z.string().email().max(120) };
@@ -57,6 +58,8 @@ export async function POST(req: Request) {
     if (!done.length) return fail("This booking is already cancelled.", 409);
     await db.update(guestRequests).set({ status: "declined" }).where(inArray(guestRequests.ref, stay.rows.map((r) => r.b.ref)));
     if (stay.refund > 0) await db.insert(guestRequests).values({ ref, kind: "refund", detail: `Cancelled by guest, refund ${etb(stay.refund)}`, at: todayInAddis() });
+    await dropWaitlist(stay.rows.map((r) => r.b.ref));
+    after(() => offerFreed().catch(console.error));
     await notifyStaff(stay.main.id, `Cancelled by guest, refund ${etb(stay.refund)}`);
     return ok();
   }

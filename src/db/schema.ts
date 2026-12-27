@@ -14,6 +14,18 @@ export const guestRequests = pgTable("guest_requests", {
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
+// A paid backup booking waiting for a sold-out room.
+export const waitlist = pgTable("waitlist", {
+  id: serial("id").primaryKey(),
+  backupRef: text("backup_ref").notNull(),
+  roomTypeId: integer("room_type_id").notNull(),
+  status: text("status").$type<"waiting" | "offered" | "done" | "expired" | "left">().notNull().default("waiting"),
+  offeredRef: text("offered_ref"),
+  checkoutUrl: text("checkout_url"),
+  offerExpiresAt: timestamp("offer_expires_at", { withTimezone: true }),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
 export const bookingStatus = pgEnum("booking_status", ["pending", "paid", "review", "cancelled", "expired"]);
 
 // Low season = the room's baseRate. High/peak seasons override it on their dates.
@@ -95,6 +107,7 @@ export const bookings = pgTable("bookings", {
   groupRef: text("group_ref"), // links the two bookings of a two-room stay
   extras: jsonb("extras").$type<Extras>(), // perks and paid add-ons
   offers: text("offers"), // names of the offers applied to this booking
+  credit: integer("credit").notNull().default(0), // already paid on a backup booking this one replaces
   cancelledAt: timestamp("cancelled_at", { withTimezone: true }), // a paid booking that was cancelled; payment retries must not revive it
   emailSentAt: timestamp("email_sent_at", { withTimezone: true }), // set once the confirmation email went out
   total: integer("total").notNull(), // ETB, whole birr

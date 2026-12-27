@@ -5,7 +5,8 @@ import { db } from "../src/db";
 // Usage: npm run db:check. Shows which database you are connected to (host only) and whether it has everything this version needs.
 const NEED: Record<string, string[]> = {
   room_types: ["slug", "name", "blurb", "units", "base_rate", "breakfast_rate", "bed_choice", "sort", "active", "photo"],
-  bookings: ["ref", "tx_ref", "bed_type", "breakfast", "email_sent_at", "offers", "extras", "group_ref", "cancelled_at"],
+  bookings: ["ref", "tx_ref", "bed_type", "breakfast", "email_sent_at", "offers", "extras", "group_ref", "cancelled_at", "credit"],
+  waitlist: ["backup_ref", "room_type_id", "status", "offered_ref"],
   guest_requests: ["ref", "kind", "detail", "at", "status"],
   offers: ["kind", "title", "percent", "min_nights", "days_ahead", "free_guests", "active"],
   perk_codes: ["email", "code_hash", "attempts", "sends"],

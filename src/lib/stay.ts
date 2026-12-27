@@ -2,7 +2,8 @@
 import { and, eq, inArray } from "drizzle-orm";
 import { cookies } from "next/headers";
 import { db } from "@/db";
-import { bookings, guestRequests, roomTypes } from "@/db/schema";
+import { bookings, guestRequests, roomTypes, waitlist } from "@/db/schema";
+import { before, kindOf, refundFor, type Policy } from "./rates";
 import { todayInAddis } from "./data";
 import { emailFromToken } from "./elite";
 
@@ -24,17 +25,15 @@ export async function currentStay() {
   const nights = (Date.parse(main.checkOut) - Date.parse(main.checkIn)) / 86_400_000;
   const carDays = included.some((t) => t.startsWith("Dedicated car")) ? nights + 1 : Number(labels.map((l) => l.match(/City Chauffeur, (\d+) day/)?.[1]).find(Boolean) ?? 0);
   const airport = included.some((t) => t.startsWith("Airport")) || labels.some((l) => l.includes("Airport pickup"));
-  // Free until 2:00 PM Addis (11:00 UTC) two days before arrival.
-  const deadline = new Date(Date.parse(`${main.checkIn}T11:00:00Z`) - 2 * 86_400_000);
+  const deadline = new Date(before(main.checkIn, 2));
   const total = rows.reduce((t, r) => t + r.b.total, 0);
-  const firstNight = rows.reduce((t, r) => {
-    const p = r.b.extras?.price;
-    return t + (p ? Math.round(((p.rooms - p.discount) / p.nights) * (1 + p.tax / Math.max(1, r.b.total - p.tax))) : Math.round(r.b.total / nights));
-  }, 0);
-  const refund = Date.now() <= deadline.getTime() ? total : Math.max(0, total - firstNight);
+  const policies = rows.map((r): Policy => r.b.extras?.policy ?? { plan: "flex", holiday: false, firstNight: Math.round(r.b.total / nights), bookedAt: r.b.createdAt.toISOString() });
+  const refund = rows.reduce((t, r, i) => t + refundFor(policies[i], r.b.total, main.checkIn), 0);
+  const kind = kindOf(policies[0]);
+  const waiting = await db.select({ status: waitlist.status, room: roomTypes.name }).from(waitlist).innerJoin(roomTypes, eq(waitlist.roomTypeId, roomTypes.id)).where(eq(waitlist.backupRef, main.ref));
   const canCancel = paid && todayInAddis() < main.checkIn;
   const requests = await db.select().from(guestRequests).where(inArray(guestRequests.ref, rows.map((r) => r.b.ref))).orderBy(guestRequests.createdAt);
-  return { rows, main, paid, carDays, airport, deadline, total, refund, canCancel, requests, ids: rows.map((r) => r.b.id) };
+  return { rows, main, paid, carDays, airport, deadline, total, refund, kind, waiting, canCancel, requests, ids: rows.map((r) => r.b.id) };
 }
 
 export type Stay = NonNullable<Awaited<ReturnType<typeof currentStay>>>;

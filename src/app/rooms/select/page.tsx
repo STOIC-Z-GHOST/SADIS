@@ -3,11 +3,12 @@ import { Suspense, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Header from "@/components/Header";
 import { etb, stay } from "@/lib/fmt";
+import { before } from "@/lib/rates";
 import { agesFrom } from "@/lib/perks";
 import { whyNot } from "@/lib/room-info";
 import { PHOTOS } from "@/lib/photos";
 
-type R = { maxGuests: number; photo: string | null; totalNoBf: number; totalBf: number; offers: string[]; bfOffers: string[]; freeBfGuests: number; tooSmall: boolean; slug: string; name: string; blurb: string; bedChoice: boolean; breakfastRate: number; nights: number; roomsTotal: number; avgRate: number; available: boolean };
+type R = { open: boolean; maxGuests: number; photo: string | null; totalNoBf: number; totalBf: number; offers: string[]; bfOffers: string[]; freeBfGuests: number; tooSmall: boolean; slug: string; name: string; blurb: string; bedChoice: boolean; breakfastRate: number; nights: number; roomsTotal: number; avgRate: number; available: boolean };
 type Pair = { a: string; b: string; perNight: number; total: number };
 type Opt = { bed: "king" | "twin"; bf: boolean };
 
@@ -17,6 +18,7 @@ function Select() {
   const [from, to, guests] = [q.get("in") ?? "", q.get("out") ?? "", Number(q.get("guests")) || 2];
   const [rooms, setRooms] = useState<R[]>();
   const [pairs, setPairs] = useState<Pair[]>([]);
+  const [waitFor, setWaitFor] = useState<string>();
   const [connect, setConnect] = useState<string>(); // only one pair can carry the request
   const ages = q.get("ages") ?? "";
   const [taxRate, setTaxRate] = useState(0.18);
@@ -54,6 +56,7 @@ function Select() {
         {err && <div className="err" role="alert" style={{ marginTop: 16 }}>{err}</div>}
         {!rooms && !err && <p className="note">Loading rooms…</p>}
         {pairs.length > 0 && (guests > 4 || rooms?.some((r) => r.tooSmall)) && <a className="jump" href="#two-rooms">Traveling with a larger group? Jump to 2-room combinations ↓</a>}
+        {waitFor && <div className="jump" role="status">Waitlist for {rooms?.find((r) => r.slug === waitFor)?.name}: now pick a backup room to pay for today. <button className="linkbtn" onClick={() => setWaitFor(undefined)}>Remove</button></div>}
         <div className="rg">
           {rooms && [...rooms].sort((a, z) => Number(a.tooSmall) - Number(z.tooSmall)).map((r, i) => {
             const on = sel === r.slug, op = get(r.slug);
@@ -71,7 +74,9 @@ function Select() {
                   <div className="note good">Breakfast included</div>
                   <div className="row" style={{ alignItems: "flex-end", marginTop: "auto" }}>
                     <div><div className="w">{r.available ? "FROM" : r.tooSmall ? `${whyNot(r.slug, guests - agesFrom(ages).length, agesFrom(ages).length)}. CHOOSE A LARGER SUITE OR 2 ROOMS` : "SOLD OUT FOR THESE DATES"}</div>{r.available && <div style={{ font: "400 20px Boska,serif" }}>{r.avgRate.toLocaleString("en-US")} <span className="note">ETB / night</span></div>}</div>
-                    <button className="pick" disabled={!r.available} onClick={() => setSel(r.slug)}>{on ? "Selected ✓" : "Select"}</button>
+                    {!r.open && !r.tooSmall && from && Date.now() < before(from, 2)
+                      ? <button className="pick" onClick={() => { setWaitFor(r.slug); setSel(undefined); }}>{waitFor === r.slug ? "Waiting ✓" : "Join waitlist"}</button>
+                      : <button className="pick" disabled={!r.available} onClick={() => setSel(r.slug)}>{on ? "Selected ✓" : "Select"}</button>}
                   </div>
                 </div>
               </article>
@@ -116,7 +121,7 @@ function Select() {
           <div style={{ fontSize: 15 }}>{chosen.name}{chosen.bedChoice ? ` · ${o.bed === "king" ? "King" : "Twin"} bed` : ""} · Breakfast included</div>
           <div style={{ display: "flex", alignItems: "center", gap: 24 }}>
             <span style={{ font: "400 22px Boska,serif" }}>{etb(total)}</span>
-            <button className="btn" onClick={() => router.push(`/checkout?room=${chosen.slug}&in=${from}&out=${to}&guests=${guests}&ages=${q.get("ages") ?? ""}&bed=${o.bed}`)}>Continue to details</button>
+            <button className="btn" onClick={() => router.push(`/checkout?room=${chosen.slug}&in=${from}&out=${to}&guests=${guests}&ages=${q.get("ages") ?? ""}&bed=${o.bed}${waitFor && waitFor !== chosen!.slug ? `&wait=${waitFor}` : ""}`)}>Continue to details</button>
           </div>
         </div>
       )}

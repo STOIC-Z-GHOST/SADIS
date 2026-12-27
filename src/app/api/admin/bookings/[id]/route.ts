@@ -4,6 +4,7 @@ import { eq } from "drizzle-orm";
 import { db } from "@/db";
 import { bookings } from "@/db/schema";
 import { guard } from "@/lib/auth";
+import { dropWaitlist, offerFreed } from "@/lib/waitlist";
 import { sendConfirmation } from "@/lib/email";
 
 const FROM = { paid: ["pending", "review"], cancelled: ["pending", "review", "paid"] } as const;
@@ -19,5 +20,6 @@ export async function PATCH(req: Request, ctx: { params: Promise<{ id: string }>
   if (!(FROM[p.data.status] as readonly string[]).includes(b.status)) return NextResponse.json({ error: `A ${b.status} booking cannot be set to ${p.data.status}` }, { status: 409 });
   await db.update(bookings).set({ status: p.data.status, ...(p.data.status === "cancelled" && b.status === "paid" ? { cancelledAt: new Date() } : {}) }).where(eq(bookings.id, id));
   if (p.data.status === "paid") await sendConfirmation(id);
+  else { await dropWaitlist([b.ref]); await offerFreed().catch(console.error); }
   return NextResponse.json({ ok: true });
 }
