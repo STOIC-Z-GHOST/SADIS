@@ -34,7 +34,7 @@ export default async function Booking({ params }: { params: Promise<{ ref: strin
     review: ["We are confirming your booking", `Your payment was received but needs a quick check by our team. We will contact you at ${b.email}.`],
     pending: ["Waiting for payment", "We have not received confirmation from Chapa yet. Refresh this page in a moment."],
     expired: ["Booking not completed", "The payment was not completed in time, so the room was released."],
-    cancelled: ["Booking not completed", "The payment could not be started, so nothing was charged."],
+    cancelled: b.cancelledAt ? ["Booking cancelled", "Any refund is sent within 10 business days."] : ["Booking not completed", "The payment could not be started, so nothing was charged."],
   }[b.status];
   return (
     <>

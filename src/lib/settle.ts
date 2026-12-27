@@ -10,7 +10,7 @@ import { notifyStaff, sendConfirmation } from "./email";
 export async function settle(txRef: string) {
   const [b] = await db.select().from(bookings).where(eq(bookings.txRef, txRef.replace(/-b$/, "")));
   if (!b) return "unknown";
-  if (b.status === "paid" || b.status === "review") return b.status;
+  if (b.status === "paid" || b.status === "review" || b.cancelledAt) return b.status;
   const v = await verify(b.txRef);
   if (v.status !== "success") return b.status;
   const rows = b.groupRef ? await db.select().from(bookings).where(eq(bookings.groupRef, b.groupRef)) : [b];

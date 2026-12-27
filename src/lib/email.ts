@@ -54,8 +54,8 @@ export async function notifyStaff(id: string, headline: string) {
 }
 
 export async function sendPerkCode(to: string, code: string) {
-  const text = `Your Sadis returning-guest code is ${code}. It lasts 10 minutes. If you did not ask for it, you can ignore this email.`;
+  const text = `Your Sadis code is ${code}. It lasts 10 minutes. If you did not ask for it, you can ignore this email.`;
   const sent = await send({ to, subject: "Your Sadis code", text, html: `<p style="font-family:Arial,sans-serif;font-size:16px">${esc(text)}</p>`, key: `perk-${to}-${Date.now()}` });
   // On your own computer only, show the code so the flow can be tried without an email service.
-  if (!sent && process.env.NODE_ENV !== "production") console.log(`Returning-guest code for ${to}: ${code}`);
+  if (!sent && process.env.NODE_ENV !== "production") console.log(`Sadis code for ${to}: ${code}`);
 }

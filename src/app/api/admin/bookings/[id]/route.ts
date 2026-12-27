@@ -17,7 +17,7 @@ export async function PATCH(req: Request, ctx: { params: Promise<{ id: string }>
   const [b] = await db.select().from(bookings).where(eq(bookings.id, id));
   if (!b) return NextResponse.json({ error: "Not found" }, { status: 404 });
   if (!(FROM[p.data.status] as readonly string[]).includes(b.status)) return NextResponse.json({ error: `A ${b.status} booking cannot be set to ${p.data.status}` }, { status: 409 });
-  await db.update(bookings).set({ status: p.data.status }).where(eq(bookings.id, id));
+  await db.update(bookings).set({ status: p.data.status, ...(p.data.status === "cancelled" && b.status === "paid" ? { cancelledAt: new Date() } : {}) }).where(eq(bookings.id, id));
   if (p.data.status === "paid") await sendConfirmation(id);
   return NextResponse.json({ ok: true });
 }
