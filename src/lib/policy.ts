@@ -1,5 +1,5 @@
 // SAMPLE rules and contacts: replace before real bookings. Used by checkout, the terms page and the confirmation email.
-export const CONTACT = { email: "reservations@example.com", phone: "+251 11 000 0000" };
+export const CONTACT = { email: "reservations@sadis.bot.cd", phone: "+251 11 000 0000" };
 const HOW = `Cancel online under “My stay”. To change dates, email ${CONTACT.email} or call ${CONTACT.phone}. Refunds are sent within 10 business days.`;
 export const CANCEL = {
   flex: ["Flexible rate", `Free cancellation until 48 hours before check-in (2:00 PM Addis Ababa time, two days before arrival). After that, and for no-shows, the first night is charged. ${HOW}`],
