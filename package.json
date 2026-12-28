@@ -11,7 +11,7 @@
     "db:check": "tsx scripts/check-db.ts",
     "db:seed:elite": "tsx scripts/seed-elite.ts",
     "staff:add": "tsx scripts/add-staff.ts",
-    "test": "tsx scripts/pricing.test.ts && tsx scripts/email.test.ts && tsx scripts/perks.test.ts && tsx scripts/rates.test.ts",
+    "test": "tsx scripts/pricing.test.ts && tsx scripts/email.test.ts && tsx scripts/perks.test.ts && tsx scripts/rates.test.ts && tsx scripts/menu.test.ts",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {

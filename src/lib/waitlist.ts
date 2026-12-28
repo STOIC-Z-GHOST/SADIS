@@ -1,4 +1,4 @@
-// Waitlist: when the preferred room frees up, hold it for the first guest in line for 4 hours.
+// Waitlist: when the preferred room frees up, hold it for the first guest in line for 6 hours.
 import { and, asc, eq, inArray, lt, sql } from "drizzle-orm";
 import { randomInt, randomUUID } from "crypto";
 import { db } from "@/db";
@@ -31,7 +31,7 @@ export async function offerFreed() {
       const x = stayExtras([party], price.nights, x0.choices ?? {});
       const sub = price.subtotal + x.total, tax = Math.round(sub * price.taxRate);
       const ref = "SD-" + Array.from({ length: 6 }, () => "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"[randomInt(32)]).join("");
-      const until = new Date(Date.now() + 4 * 3_600_000);
+      const until = new Date(Date.now() + 6 * 3_600_000);
       await tx.insert(bookings).values({
         ref, txRef: `sadis-${randomUUID()}`, roomTypeId: rt.id, checkIn: b.checkIn, checkOut: b.checkOut, guests: b.guests, firstName: b.firstName, lastName: b.lastName, email: b.email, phone: b.phone, notes: b.notes,
         total: sub + tax, credit: Math.min(b.total, sub + tax), breakfast: true, bedType: rt.bedChoice ? (b.bedType ?? "king") : null, holdExpiresAt: until,
@@ -42,7 +42,7 @@ export async function offerFreed() {
       await tx.update(waitlist).set({ status: "offered", offeredRef: ref, offerExpiresAt: until }).where(eq(waitlist.id, w.id));
       return { ref, room: rt.name };
     });
-    if (offer) await sendOffer(b.email, offer.room, `${process.env.SITE_URL}/waitlist/${offer.ref}?t=${sign(`offer:${offer.ref}`, 240)}`, offer.ref).catch(console.error);
+    if (offer) await sendOffer(b.email, offer.room, `${process.env.SITE_URL}/waitlist/${offer.ref}?t=${sign(`offer:${offer.ref}`, 360)}`, offer.ref).catch(console.error);
   }
 }
 

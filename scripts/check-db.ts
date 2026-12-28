@@ -6,6 +6,7 @@ import { db } from "../src/db";
 const NEED: Record<string, string[]> = {
   room_types: ["slug", "name", "blurb", "units", "base_rate", "breakfast_rate", "bed_choice", "sort", "active", "photo"],
   bookings: ["ref", "tx_ref", "bed_type", "breakfast", "email_sent_at", "offers", "extras", "group_ref", "cancelled_at", "credit"],
+  food_orders: ["ref", "tx_ref", "room", "items", "deliver_at", "status"],
   waitlist: ["backup_ref", "room_type_id", "status", "offered_ref"],
   guest_requests: ["ref", "kind", "detail", "at", "status"],
   offers: ["kind", "title", "percent", "min_nights", "days_ahead", "free_guests", "active"],

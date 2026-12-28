@@ -3,6 +3,7 @@ import Footer from "@/components/Footer";
 import Header from "@/components/Header";
 import { etb, stay as dates } from "@/lib/fmt";
 import { CANCEL } from "@/lib/policy";
+import { canOrder } from "@/lib/orders";
 import { currentStay } from "@/lib/stay";
 import { Action, SignIn } from "./Forms";
 
@@ -25,6 +26,7 @@ export default async function MyStay() {
               <div>{s.main.ref} · {dates(s.main.checkIn, s.main.checkOut)}</div>
               <div><b>{s.paid ? "Confirmed" : s.main.status === "cancelled" ? "Cancelled" : "Not confirmed yet"}</b></div>
               {s.waiting.map((w) => <div className="note" key={w.room}>Waitlist for {w.room}: {{ waiting: "waiting", offered: "offered, check your email", done: "switched", expired: "closed", left: "closed" }[w.status]}</div>)}
+              {canOrder(s) && <Link className="btn" href="/my-stay/order">Order to your room</Link>}
               <h3>Your perks</h3>
               <ul className="inc">{[...new Set(s.rows.flatMap((r) => [...(r.b.extras?.included ?? []), ...(r.b.extras?.lines.filter((l) => l.amount > 0).map((l) => l.label) ?? [])]))].map((t) => <li key={t}>{t}</li>)}</ul>
               {s.rows.map((r) => <Link className="more" key={r.b.ref} href={`/booking/${r.b.ref}`}>Receipt {s.rows.length > 1 ? r.b.ref : ""}</Link>)}

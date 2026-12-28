@@ -62,7 +62,7 @@ export async function sendPerkCode(to: string, code: string) {
 }
 
 export async function sendOffer(to: string, room: string, link: string, ref: string) {
-  const text = `Your ${room} is now available and held for you for 4 hours. See the price and switch here: ${link}`;
-  await send({ to, subject: `${room} is available · Sadis`, text, html: `<p style="font-family:Arial,sans-serif;font-size:16px">Your ${esc(room)} is now available and held for you for 4 hours.</p><p><a href="${esc(link)}">See the price and switch</a></p>`, key: `offer-${ref}` });
+  const text = `Your ${room} is now available and held for you for 6 hours. See the price and switch here: ${link}`;
+  await send({ to, subject: `${room} is available · Sadis`, text, html: `<p style="font-family:Arial,sans-serif;font-size:16px">Your ${esc(room)} is now available and held for you for 6 hours.</p><p><a href="${esc(link)}">See the price and switch</a></p>`, key: `offer-${ref}` });
   if (process.env.NODE_ENV !== "production") console.log(`Offer for ${to}: ${link}`);
 }

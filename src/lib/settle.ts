@@ -4,11 +4,13 @@ import { bookings, roomTypes, waitlist } from "@/db/schema";
 import { verify } from "./chapa";
 import { maxBooked } from "./data";
 import { notifyStaff, sendConfirmation } from "./email";
+import { settleOrder } from "./orders";
 import { offerFreed } from "./waitlist";
 
 // Always asks Chapa itself before giving value; safe to call many times (webhook retries, return page).
 // A two-room stay is two bookings and one payment: they are confirmed, or sent to review, together.
 export async function settle(txRef: string) {
+  if (txRef.startsWith("order-")) { await settleOrder(txRef); return "order"; }
   const [b] = await db.select().from(bookings).where(eq(bookings.txRef, txRef.replace(/-b$/, "")));
   if (!b) return "unknown";
   if (b.status === "paid" || b.status === "review" || b.cancelledAt) return b.status;

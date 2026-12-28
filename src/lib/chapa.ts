@@ -9,7 +9,7 @@ const phone = (p?: string) => {
   return /^0[79]\d{8}$/.test(n) ? n : undefined;
 };
 
-export async function initialize(p: { amount: number; email: string; firstName: string; lastName: string; phone?: string; txRef: string; ref: string }) {
+export async function initialize(p: { amount: number; email: string; firstName: string; lastName: string; phone?: string; txRef: string; ref: string; returnPath?: string; description?: string }) {
   const site = process.env.SITE_URL!;
   const res = await fetch(`${BASE}/transaction/initialize`, {
     method: "POST",
@@ -17,8 +17,8 @@ export async function initialize(p: { amount: number; email: string; firstName: 
     body: JSON.stringify({
       amount: String(p.amount), currency: "ETB", email: p.email, first_name: p.firstName, last_name: p.lastName,
       phone_number: phone(p.phone), tx_ref: p.txRef,
-      callback_url: `${site}/api/chapa/webhook`, return_url: `${site}/booking/${p.ref}`,
-      customization: { title: "Sadis", description: `Booking ${p.ref}` },
+      callback_url: `${site}/api/chapa/webhook`, return_url: `${site}${p.returnPath ?? `/booking/${p.ref}`}`,
+      customization: { title: "Sadis", description: p.description ?? `Booking ${p.ref}` },
     }),
   });
   const json = await res.json().catch(() => ({}));

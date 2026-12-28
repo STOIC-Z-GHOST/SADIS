@@ -4,6 +4,7 @@ import { useSearchParams } from "next/navigation";
 import Header from "@/components/Header";
 import PerksBox from "@/components/PerksBox";
 import { ROOM_DEFS } from "../../../scripts/rooms";
+import HolidayTerms from "@/components/HolidayTerms";
 import Conditions from "@/components/Conditions";
 import { etb, stay } from "@/lib/fmt";
 import { fits, split } from "@/lib/room-info";
@@ -85,10 +86,11 @@ function Checkout() {
               <div className="row"><label className="fld">Email<input name="email" type="email" required autoComplete="email" key={perks?.email ?? ""} defaultValue={perks?.email} readOnly={!!perks} /></label><label className="fld">Phone<input name="phone" type="tel" placeholder="09…" autoComplete="tel" /></label></div>
               <label className="fld">Special requests (optional)<textarea name="notes" rows={2} maxLength={500} /></label>
             </section>
-            {wait && <section className="card"><h2>Waitlist</h2><div>This room is your backup. If the {ROOM_DEFS.find((r) => r.slug === wait)?.name ?? "other room"} becomes free, we email you and hold it for 4 hours. Free to join, not guaranteed.</div></section>}
+            {wait && <section className="card"><h2>Waitlist</h2><div>This room is your backup. If the {ROOM_DEFS.find((r) => r.slug === wait)?.name ?? "other room"} becomes free, we email you and hold it for 6 hours. Free to join, not guaranteed.</div></section>}
             {quote && !quote.error && <section className="card">
               <h2>Your rate</h2>
-              <label className="ck"><input type="radio" name="plan" checked={plan === "flex"} onChange={() => setPlan("flex")} /><span><b>{quote.holiday ? "Flexible, holiday rule" : "Flexible"}</b><br /><span className="note">{quote.holiday ? "Full refund 14 days or more before, 50% charged 7 to 14 days before, none after that." : "Free cancellation until 48 hours before check-in, then the first night is charged."}</span></span></label>
+              <label className="ck"><input type="radio" name="plan" checked={plan === "flex"} onChange={() => setPlan("flex")} /><span><b>{quote.holiday ? "Flexible, holiday rule" : "Flexible"}</b><br />{!quote.holiday && <span className="note">Free cancellation until 48 hours before check-in, then the first night is charged.</span>}</span></label>
+              {quote.holiday && <HolidayTerms from={from} />}
               {!wait && quote.nonrefSaving > 0 && <label className="ck"><input type="radio" name="plan" checked={plan === "nonref"} onChange={() => setPlan("nonref")} /><span><b>Non-refundable, save {etb(quote.nonrefSaving)} more</b><br /><span className="note">No refund if you cancel or do not arrive.</span></span></label>}
             </section>}
             <PerksBox unlocked={!!perks} onUnlock={(email, token) => setPerks({ email, token })} />

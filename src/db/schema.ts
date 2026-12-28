@@ -26,6 +26,19 @@ export const waitlist = pgTable("waitlist", {
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
+export const foodOrders = pgTable("food_orders", {
+  id: serial("id").primaryKey(),
+  ref: text("ref").notNull(),
+  txRef: text("tx_ref").notNull().unique(),
+  room: text("room").notNull(), // typed by the guest
+  items: jsonb("items").$type<{ id: string; name: string; qty: number; free: number }[]>().notNull(),
+  deliverAt: text("deliver_at").notNull(), // Addis date and time
+  asap: boolean("asap").notNull().default(true),
+  total: integer("total").notNull(),
+  status: text("status").$type<"unpaid" | "new" | "preparing" | "delivered" | "cancelled">().notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
 export const bookingStatus = pgEnum("booking_status", ["pending", "paid", "review", "cancelled", "expired"]);
 
 // Low season = the room's baseRate. High/peak seasons override it on their dates.

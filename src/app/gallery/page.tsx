@@ -1,0 +1,34 @@
+import Footer from "@/components/Footer";
+import Header from "@/components/Header";
+import { DINING, GALLERY, PHOTOS } from "@/lib/photos";
+import Grid from "./Grid";
+
+export const metadata = { title: "Gallery · Sadis" };
+
+// Built from the photos already used on the site, so there is one place to replace them.
+const rooms = [...new Map(Object.values(GALLERY).flat().map((p) => [p.src, p])).values()];
+const hotel = [
+  PHOTOS.lobby,
+  { src: "/photos/hotel-exterior.webp", alt: "Hotel windows lit at dusk" },
+  { src: "/photos/fitness.webp", alt: "Fitness room with treadmills" },
+  { src: "/photos/towels.webp", alt: "Folded towels" },
+];
+const GROUPS = [
+  ["Rooms and suites", rooms],
+  ["Dining", DINING],
+  ["Hotel", hotel],
+  ["Addis Ababa", [{ src: "/photos/addis-view.webp", alt: "Addis Ababa skyline at sunset" }]],
+] as const;
+
+export default function Gallery() {
+  return (
+    <>
+      <Header />
+      <main className="wrap pad">
+        <h1>Gallery</h1>
+        <Grid photos={GROUPS.flatMap(([group, list]) => list.map((p) => ({ src: p.src, alt: p.alt, group })))} groups={GROUPS.map(([g]) => g)} />
+      </main>
+      <Footer />
+    </>
+  );
+}
