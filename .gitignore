@@ -4,3 +4,4 @@ node_modules
 .env.local
 # downloaded before each build
 src/app/fonts/*.woff2
+src/app/fonts/*.lookalike
