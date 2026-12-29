@@ -50,8 +50,8 @@ export function extrasFor(slug: string, nights: number, adults: number, ages: nu
 // Stored with the booking, so staff, the guest and the email all see what was bought.
 export type Extras = { policy?: Policy; choices?: Choices; price?: { nights: number; rooms: number; discount: number; tax: number }; childAges: number[]; included: string[]; lines: Line[]; flight?: string; arrival?: string; partner?: string; connecting?: boolean; crib?: boolean };
 
-// Ages are collected as bands, stored as the lowest age that sets the price.
-export const ageBand = (a: number) => (a === 0 ? "0–12 months" : a < 5 ? "1–4 years" : "5–11 years");
+// Ages in whole years; 0 means under 12 months.
+export const ageBand = (a: number) => (a === 0 ? "0–12 mo" : a === 1 ? "1 yr" : `${a} yrs`);
 export const extrasText = (x: Extras | null | undefined) => !x ? "" : [
   x.partner ? `Two-room booking with ${x.partner}` : "",
   x.policy ? (x.policy.plan === "nonref" ? "Non-refundable rate" : x.policy.holiday ? "Holiday cancellation rule" : "Flexible rate") : "",
