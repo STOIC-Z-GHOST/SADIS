@@ -31,7 +31,7 @@ export default function Table({ rows }: { rows: Row[] }) {
       <div className="filters">
         <label className="fld" style={{ flex: "none" }}>Search<input value={text} onChange={(e) => setText(e.target.value)} placeholder="Reference, name or email" /></label>
         <label className="fld" style={{ flex: "none" }}>Status
-          <select value={status} onChange={(e) => setStatus(e.target.value)}><option value="all">All</option>{Object.entries(LABEL).map(([k, [t]]) => <option key={k} value={k}>{t}</option>)}</select>
+          <select value={status} onChange={(e) => setStatus(e.target.value)}><option value="all">All</option>{Object.entries(LABEL).filter(([k]) => k !== "cancelled").map(([k, [t]]) => <option key={k} value={k}>{t}</option>)}</select>
         </label>
       </div>
       <div className="tw">

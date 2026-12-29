@@ -2,6 +2,8 @@
   "name": "sadis-hotel",
   "private": true,
   "scripts": {
+    "predev": "node scripts/get-fonts.mjs",
+    "prebuild": "node scripts/get-fonts.mjs",
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
@@ -15,6 +17,8 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@fontsource/cormorant-garamond": "^6.0.1",
+    "@fontsource/noto-serif-ethiopic": "^6.0.0",
     "@neondatabase/serverless": "^0.10.4",
     "dotenv": "^18.0.10",
     "drizzle-orm": "^0.38.3",

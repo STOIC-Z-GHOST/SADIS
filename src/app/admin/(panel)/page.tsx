@@ -1,5 +1,5 @@
 import { extrasText } from "@/lib/perks";
-import { and, desc, eq, gt, inArray, lte, sql } from "drizzle-orm";
+import { and, desc, eq, gt, inArray, lte, ne, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { bookings, roomTypes } from "@/db/schema";
 import { todayInAddis } from "@/lib/data";
@@ -9,7 +9,7 @@ export const dynamic = "force-dynamic";
 
 export default async function Reservations() {
   const today = todayInAddis();
-  const rows = await db.select({ b: bookings, room: roomTypes.name }).from(bookings).innerJoin(roomTypes, eq(roomTypes.id, bookings.roomTypeId)).orderBy(desc(bookings.createdAt)).limit(300);
+  const rows = await db.select({ b: bookings, room: roomTypes.name }).from(bookings).innerJoin(roomTypes, eq(roomTypes.id, bookings.roomTypeId)).where(ne(bookings.status, "cancelled")).orderBy(desc(bookings.createdAt)).limit(300);
   const count = async (where: ReturnType<typeof and>) => Number((await db.select({ n: sql<number>`count(*)::int` }).from(bookings).where(where))[0].n);
   const live = inArray(bookings.status, ["paid", "review"]);
   const [arrivals, departures, inHouse, review] = await Promise.all([

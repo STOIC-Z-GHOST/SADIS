@@ -1,5 +1,7 @@
+import Image from "next/image";
 import Link from "next/link";
 import Header from "@/components/Header";
+import ArrivalForm from "@/components/ArrivalForm";
 import Footer from "@/components/Footer";
 import { FAQ } from "@/lib/faq";
 import Slider from "@/components/Slider";
@@ -20,19 +22,26 @@ export default async function Home() {
     <>
       <Header />
       <main>
-        <div className="hero">
-          <div className="hcopy">
-            <div className="eyebrow">SADIS · LUXURY HOTEL</div>
+        <div className="lead">
+          <Image src="/photos/hero-lounge.webp" alt="Hotel lounge with marble floor and warm wall lamps" fill sizes="(max-width: 1200px) 100vw, 1150px" priority />
+          <div>
             <h1>A quiet place to <em>stay.</em></h1>
             <p>Rooms and suites designed for rest. Choose your dates and book in minutes.</p>
             <Link href="/book" className="btn">Check availability</Link>
           </div>
-          <div className="arch"><img src={PHOTOS.lobby.src} alt={PHOTOS.lobby.alt} width={600} height={900} /></div>
         </div>
         <div className="center pad">
           <h2>Welcome to Sadis</h2>
           <p>Warm Ethiopian hospitality, calm rooms and unhurried mornings.</p>
         </div>
+        <section className="arrive" aria-labelledby="arrive-title">
+          <Image src="/photos/arrival-lobby.webp" alt="Marble entrance hall with a revolving door and front desk" fill sizes="(max-width: 1200px) 100vw, 1150px" />
+          <div className="glass">
+            <h2 id="arrive-title">Arrival and check-in</h2>
+            <p>Our front desk is open 24 hours. Check in from 2:00 PM, check out by 12:00 noon.</p>
+            <ArrivalForm />
+          </div>
+        </section>
         <section className="split">
           <Slider photos={[GALLERY.deluxe[0], GALLERY["executive-suite"][0], GALLERY.premier[0]]} />
           <div className="copy">
