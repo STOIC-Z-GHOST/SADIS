@@ -26,6 +26,12 @@ export default function Table({ rows }: { rows: Row[] }) {
     router.refresh();
   }
 
+  async function unavailable(r: Row) {
+    if (!window.confirm(`Email ${r.email} that the ${r.room} for ${r.ref} is unavailable? They can choose a full refund or another room at 15% off. Lower that room's unit count in Rates so it is not sold again.`)) return;
+    const res = await fetch(`/api/admin/bookings/${r.id}/unavailable`, { method: "POST" });
+    window.alert(res.ok ? "Apology email sent" : (await res.json().catch(() => ({}))).error ?? "Could not send");
+  }
+
   return (
     <>
       <div className="filters">
@@ -48,6 +54,7 @@ export default function Table({ rows }: { rows: Row[] }) {
                 <td>{etb(r.total)}</td>
                 <td>
                   {(r.status === "pending" || r.status === "review") && <button className="mini go" onClick={() => act(r, "paid")}>Mark paid</button>}
+                  {r.status === "paid" && <button className="mini" onClick={() => unavailable(r)}>Room unavailable</button>}
                   {r.status === "paid" && <button className="mini" onClick={() => resend(r)}>{r.emailed ? "Resend email" : "Send email"}</button>}
                   {["pending", "review", "paid"].includes(r.status) && <button className="mini" onClick={() => act(r, "cancelled")}>Cancel</button>}
                 </td>

@@ -1,6 +1,6 @@
 import { eq, inArray, sql } from "drizzle-orm";
 import { db } from "@/db";
-import { bookings, roomTypes, waitlist } from "@/db/schema";
+import { bookings, relocations, roomTypes, waitlist } from "@/db/schema";
 import { verify } from "./chapa";
 import { maxBooked } from "./data";
 import { notifyStaff, sendConfirmation } from "./email";
@@ -44,6 +44,16 @@ export async function settle(txRef: string) {
       else if (next === "paid") {
         await tx.update(bookings).set({ status: "cancelled", cancelledAt: new Date() }).where(eq(bookings.id, backup.id));
         await tx.update(waitlist).set({ status: "done" }).where(eq(waitlist.id, swap.id));
+      }
+    }
+    // A move after "room unavailable": the old booking's money counts only while it is still active.
+    const from = done.extras?.movedFrom;
+    if (from) {
+      const [old] = await tx.select().from(bookings).where(eq(bookings.ref, from));
+      if (old?.status !== "paid") next = "review";
+      else if (next === "paid") {
+        await tx.update(bookings).set({ status: "cancelled", cancelledAt: new Date() }).where(eq(bookings.id, old.id));
+        await tx.update(relocations).set({ status: "moved", newRef: done.ref }).where(eq(relocations.ref, from));
       }
     }
     await tx.update(bookings).set({ status: next }).where(inArray(bookings.id, ids));

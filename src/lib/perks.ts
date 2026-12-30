@@ -51,13 +51,14 @@ export function extrasFor(tier: Tier, nights: number, adults: number, ages: numb
 
 // Stored with the booking, so staff, the guest and the email all see what was bought.
 export type Perks = { tier: Tier; meals: boolean; breakfastDelivery: boolean; airport: boolean; carDays: number };
-export type Extras = { perks?: Perks; policy?: Policy; choices?: Choices; price?: { nights: number; rooms: number; discount: number; tax: number }; childAges: number[]; included: string[]; lines: Line[]; flight?: string; arrival?: string; partner?: string; connecting?: boolean; crib?: boolean };
+export type Extras = { apology?: number; voucherDays?: number; movedFrom?: string; perks?: Perks; policy?: Policy; choices?: Choices; price?: { nights: number; rooms: number; discount: number; tax: number }; childAges: number[]; included: string[]; lines: Line[]; flight?: string; arrival?: string; partner?: string; connecting?: boolean; crib?: boolean };
 
 // Ages in whole years; 0 means under 12 months.
 export const ageBand = (a: number) => (a === 0 ? "0–12 mo" : a === 1 ? "1 yr" : `${a} yrs`);
 export const extrasText = (x: Extras | null | undefined) => !x ? "" : [
   x.partner ? `Two-room booking with ${x.partner}` : "",
   x.policy ? (x.policy.plan === "nonref" ? "Non-refundable rate" : x.policy.holiday ? "Holiday cancellation rule" : "Flexible rate") : "",
+  x.voucherDays ? voucherText(x.voucherDays) : "",
   x.crib ? "Crib requested" : "",
   x.connecting ? "Connecting rooms requested (not guaranteed)" : "",
   x.childAges.length ? `Children's ages: ${x.childAges.map(ageBand).join(", ")}` : "",
@@ -94,5 +95,8 @@ export function receiptRows(x: Extras | null | undefined, offers?: string | null
     ...(discount > 0 ? [[offers || "Discount", -discount] as [string, number]] : []),
     ...x.lines.map((l): [string, number] => [l.label.replace(/^Room \d: /, ""), l.amount]),
     [`Taxes and fees (${net ? Math.round((tax / net) * 100) : 0}%)`, tax],
+    ...(x.apology ? [["Apology discount, 15%", -x.apology] as [string, number]] : []),
   ];
 }
+
+export const voucherText = (days: number) => `Meal voucher: lunch and dinner for each guest on ${days} ${days === 1 ? "day" : "days"} in our restaurant (breakfast is already included). Alcohol and room service not included`;

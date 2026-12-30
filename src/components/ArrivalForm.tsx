@@ -25,18 +25,21 @@ export default function ArrivalForm() {
     return () => { document.removeEventListener("pointerdown", away); document.removeEventListener("keydown", esc); };
   }, []);
 
-  // Keep the panel in the middle of the screen: when it opens, and whenever it grows.
+  // Scroll once, when a panel opens: far enough to show it, never so far that the section heading leaves the screen.
+  // After that the panel only scrolls inside itself, so adding children never moves the page.
   useEffect(() => {
-    const el = pop.current;
-    if (!el) return;
-    let height = 0;
-    const watch = new ResizeObserver(() => {
-      const grew = el.offsetHeight > height;
-      height = el.offsetHeight;
-      if (grew) el.scrollIntoView({ block: "center", behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
-    });
-    watch.observe(el);
-    return () => watch.disconnect();
+    const el = pop.current, title = box.current?.closest("section")?.querySelector("h2");
+    if (!el || !title) return;
+    el.style.maxHeight = "none";
+    const r = el.getBoundingClientRect();
+    // Both panels get the same room (the calendar's height), so the guest list has space to grow.
+    const move = Math.max(0, Math.min(r.top + Math.max(r.height, 370) - window.innerHeight + 12, title.getBoundingClientRect().top - 12));
+    // The panel ends at the bottom of the screen; very short screens keep a usable minimum.
+    const fit = () => { el.style.maxHeight = `${Math.max(160, window.innerHeight - (r.top - move) - 12)}px`; };
+    fit();
+    if (move) window.scrollBy({ top: move, behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+    window.addEventListener("resize", fit);
+    return () => window.removeEventListener("resize", fit);
   }, [open]);
 
   const toggle = (p: "dates" | "guests") => {

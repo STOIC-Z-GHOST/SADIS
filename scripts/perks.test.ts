@@ -24,4 +24,7 @@ assert.equal(rows[2][0], "Lunch");
 assert.deepEqual(extrasFor("top", 2, 2, [], {}).perks, { tier: "top", meals: true, breakfastDelivery: false, airport: true, carDays: 3 });
 assert.equal(tierOf({ slug: "garden-suite", tier: "suite" }), "suite");
 assert.equal(tierOf({ slug: "executive-suite", tier: null }), "suite");
+// After a move the receipt rows still add up to what was charged.
+const moved = receiptRows({ childAges: [], included: [], lines: [], price: { nights: 1, rooms: 1000, discount: 0, tax: 180 }, apology: 177 });
+assert.equal(moved.reduce((t, r) => t + r[1], 0), 1003);
 console.log("perks ok");

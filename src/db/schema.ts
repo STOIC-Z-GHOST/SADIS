@@ -39,6 +39,15 @@ export const foodOrders = pgTable("food_orders", {
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
+// A paid booking whose room the hotel can no longer give. One choice per booking: refund or move.
+export const relocations = pgTable("relocations", {
+  id: serial("id").primaryKey(),
+  ref: text("ref").notNull().unique(),
+  status: text("status").$type<"open" | "refunded" | "moved">().notNull().default("open"),
+  newRef: text("new_ref"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
 export const bookingStatus = pgEnum("booking_status", ["pending", "paid", "review", "cancelled", "expired"]);
 
 // Low season = the room's baseRate. High/peak seasons override it on their dates.

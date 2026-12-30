@@ -66,3 +66,16 @@ export async function sendOffer(to: string, room: string, link: string, ref: str
   await send({ to, subject: `${room} is available · Sadis`, text, html: `<p style="font-family:Arial,sans-serif;font-size:16px">Your ${esc(room)} is now available and held for you for 6 hours.</p><p><a href="${esc(link)}">See the price and switch</a></p>`, key: `offer-${ref}` });
   if (process.env.NODE_ENV !== "production") console.log(`Offer for ${to}: ${link}`);
 }
+
+export async function sendUnavailable(to: string, m: { name: string; room: string; dates: string; ref: string; link: string }) {
+  const lead = `We are very sorry: your ${m.room} for ${m.dates} is no longer available. This is our fault, not yours.`;
+  const rule = `Choose another room at 15% off its price, paying or receiving only the difference, or take a full refund whatever rate you booked. Please reply within 48 hours. Booking ${m.ref}.`;
+  const button = (href: string, label: string, dark: boolean) => `<a href="${esc(href)}" style="display:inline-block;margin:0 8px 8px 0;padding:12px 20px;border-radius:8px;border:1px solid #1C1B18;text-decoration:none;${dark ? "background:#1C1B18;color:#fff" : "color:#1C1B18"}">${label}</a>`;
+  const sent = await send({
+    to, subject: `About your booking ${m.ref} · Sadis`, key: `unavailable-${m.ref}-${Date.now()}`,
+    text: `Dear ${m.name},\n\n${lead}\n\n${rule}\n\nChoose here: ${m.link}`,
+    html: `<div style="font-family:Arial,sans-serif;font-size:15px;line-height:1.6;color:#1C1B18"><h2 style="font-weight:normal">We are very sorry</h2><p>Dear ${esc(m.name)}, ${esc(lead)}</p><p>${button(m.link, "Choose another room, 15% off", true)}${button(`${m.link}&want=refund`, "Get a full refund", false)}</p><p style="font-size:13px">${esc(rule)}</p></div>`,
+  });
+  if (!sent && process.env.NODE_ENV !== "production") console.log(`Room unavailable link for ${to}: ${m.link}`);
+  return sent || process.env.NODE_ENV !== "production";
+}
