@@ -2,6 +2,7 @@ import { and, eq, inArray, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { foodOrders } from "@/db/schema";
 import { verify } from "./chapa";
+import { perksOf } from "./booking-perks";
 import { MENU, type Cover } from "./menu";
 import type { Stay } from "./stay";
 
@@ -19,10 +20,9 @@ export async function coverFor(s: Stay, day: string, q: Q = db): Promise<Cover> 
   const { checkIn, checkOut } = s.main;
   const nights = (Date.parse(checkOut) - Date.parse(checkIn)) / 86_400_000;
   let breakfast = 0, mains = 0;
-  for (const { b } of s.rows) {
-    const x = b.extras, under5 = x?.childAges.filter((a) => a < 5).length ?? 0;
-    const bought = x?.lines.some((l) => l.amount > 0 && l.label.includes("Lunch and dinner"));
-    const all = bought || x?.included.some((t) => t === "Lunch and dinner" || t.startsWith("Lunch and dinner (room"));
+  const perks = s.rows.map((r) => perksOf(r.b.extras, r.slug, nights));
+  for (const [i, { b }] of s.rows.entries()) {
+    const under5 = b.extras?.childAges.filter((a) => a < 5).length ?? 0, all = perks[i].meals;
     if (day > checkIn && day <= checkOut) breakfast += b.guests;
     if (day >= checkIn && day < checkOut) mains += 2 * (all ? b.guests : under5);
     if (!all && nights >= 5 && day === checkIn) mains += b.guests - under5; // welcome dinner
@@ -32,8 +32,8 @@ export async function coverFor(s: Stay, day: string, q: Q = db): Promise<Cover> 
   return {
     breakfast: Math.max(0, breakfast - spent("breakfast")),
     mains: Math.max(0, mains - spent("main")),
-    suite: s.rows.every((r) => /Executive|Diplomatic|Presidential/.test(r.room)),
-    breakfastDelivery: s.rows.some((r) => r.b.extras?.lines.some((l) => l.label.includes("In-room breakfast"))),
+    suite: perks.every((p) => p.tier !== "standard"),
+    breakfastDelivery: perks.some((p) => p.breakfastDelivery),
   };
 }
 

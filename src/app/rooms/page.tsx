@@ -34,7 +34,7 @@ export default async function Rooms() {
         ))}
         {!rooms.length && <p className="center pad note">{failed ? "We could not load the rooms right now. Please try again in a moment." : "No rooms are published yet."}</p>}
       </main>
-      <Compare />
+      {rooms.length > 0 && <Compare rooms={rooms} />}
       <Footer />
     </>
   );

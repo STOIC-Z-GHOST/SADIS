@@ -10,6 +10,7 @@ const nice = (d: string) => new Date(`${d}T00:00:00Z`).toLocaleDateString("en-GB
 export default function ArrivalForm() {
   const router = useRouter();
   const box = useRef<HTMLDivElement>(null);
+  const pop = useRef<HTMLDivElement>(null);
   const [open, setOpen] = useState<"dates" | "guests">();
   const [from, setFrom] = useState(""), [to, setTo] = useState(""), [month, setMonth] = useState("");
   const [adults, setAdults] = useState(2), [ages, setAges] = useState<number[]>([]);
@@ -23,6 +24,20 @@ export default function ArrivalForm() {
     document.addEventListener("keydown", esc);
     return () => { document.removeEventListener("pointerdown", away); document.removeEventListener("keydown", esc); };
   }, []);
+
+  // Keep the panel in the middle of the screen: when it opens, and whenever it grows.
+  useEffect(() => {
+    const el = pop.current;
+    if (!el) return;
+    let height = 0;
+    const watch = new ResizeObserver(() => {
+      const grew = el.offsetHeight > height;
+      height = el.offsetHeight;
+      if (grew) el.scrollIntoView({ block: "center", behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+    });
+    watch.observe(el);
+    return () => watch.disconnect();
+  }, [open]);
 
   const toggle = (p: "dates" | "guests") => {
     setErr("");
@@ -61,7 +76,7 @@ export default function ArrivalForm() {
       <div className="go"><button type="button" className="btn" onClick={search}>See rooms</button></div>
       {err && <div className="err" role="alert">{err}</div>}
 
-      {open === "dates" && <div className="pop" role="group" aria-label="Choose dates">
+      {open === "dates" && <div className="pop" ref={pop} role="group" aria-label="Choose dates">
         <div className="inout">
           <div className={!from || to ? "on" : ""}><small>Check-in</small>{from ? nice(from) : "Choose"}</div>
           <div className={from && !to ? "on" : ""}><small>Check-out</small>{to ? nice(to) : "Choose"}</div>
@@ -79,7 +94,7 @@ export default function ArrivalForm() {
         </div>
       </div>}
 
-      {open === "guests" && <div className="pop" role="group" aria-label="Choose guests">
+      {open === "guests" && <div className="pop" ref={pop} role="group" aria-label="Choose guests">
         <Party max={8} adults={adults} ages={ages} setAdults={setAdults} setAges={setAges} />
         <button type="button" className="btn" onClick={() => setOpen(undefined)}>Done</button>
       </div>}

@@ -6,6 +6,7 @@ import { eq, inArray, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { bookings, roomTypes, waitlist } from "@/db/schema";
 import { clean, emailFromToken, isElite } from "@/lib/elite";
+import { tierOf } from "@/lib/tier";
 import { before } from "@/lib/rates";
 import { quote } from "@/lib/pricing";
 import { loadOffers, loadSeasonRates, maxBooked, todayInAddis } from "@/lib/data";
@@ -72,7 +73,7 @@ export async function POST(req: Request) {
     } catch (e) {
       return { error: (e as Error).message, status: 400 as const };
     }
-    const x = stayExtras(rts.map((rt, i) => ({ slug: rt.slug, ...parts[i] })), prices[0].nights, { ...b, elite });
+    const x = stayExtras(rts.map((rt, i) => ({ tier: tierOf(rt), ...parts[i] })), prices[0].nights, { ...b, elite });
     const refs = rts.map(() => ref()), txRef = `sadis-${randomUUID()}`;
     const rows = await tx.insert(bookings).values(rts.map((rt, i) => {
       const sub = prices[i].subtotal + x.rooms[i].total;
@@ -80,7 +81,7 @@ export async function POST(req: Request) {
         ref: refs[i], txRef: i ? `${txRef}-b` : txRef, groupRef: rts.length > 1 ? refs[0] : null, roomTypeId: rt.id, checkIn: b.checkIn, checkOut: b.checkOut,
         guests: parts[i].adults + parts[i].ages.length, firstName: b.firstName, lastName: b.lastName, email: b.email, phone: b.phone, notes: b.notes,
         total: sub + Math.round(sub * prices[i].taxRate),
-        extras: { policy: { plan: prices[i].nonref ? "nonref" as const : "flex" as const, holiday: prices[i].holiday, firstNight: Math.round(prices[i].lines[0].rate * (1 - (prices[i].rooms - prices[i].subtotal) / prices[i].rooms) * (1 + prices[i].taxRate)), bookedAt: new Date().toISOString() }, choices: { meals: b.meals, inRoomBreakfast: b.inRoomBreakfast, airport: b.airport, chauffeurDays: b.chauffeurDays, elite }, price: { nights: prices[i].nights, rooms: prices[i].rooms, discount: prices[i].rooms - prices[i].subtotal, tax: Math.round(sub * prices[i].taxRate) }, childAges: parts[i].ages, included: x.rooms[i].included, lines: x.rooms[i].lines, ...(i === 0 && x.airport ? { flight: b.flight, arrival: b.arrival } : {}), ...(i === 0 && b.crib && b.childAges.includes(0) ? { crib: true } : {}), ...(rts.length > 1 ? { partner: refs[1 - i], connecting: b.connecting } : {}) },
+        extras: { policy: { plan: prices[i].nonref ? "nonref" as const : "flex" as const, holiday: prices[i].holiday, firstNight: Math.round(prices[i].lines[0].rate * (1 - (prices[i].rooms - prices[i].subtotal) / prices[i].rooms) * (1 + prices[i].taxRate)), bookedAt: new Date().toISOString() }, choices: { meals: b.meals, inRoomBreakfast: b.inRoomBreakfast, airport: b.airport, chauffeurDays: b.chauffeurDays, elite }, price: { nights: prices[i].nights, rooms: prices[i].rooms, discount: prices[i].rooms - prices[i].subtotal, tax: Math.round(sub * prices[i].taxRate) }, childAges: parts[i].ages, perks: x.rooms[i].perks, included: x.rooms[i].included, lines: x.rooms[i].lines, ...(i === 0 && x.airport ? { flight: b.flight, arrival: b.arrival } : {}), ...(i === 0 && b.crib && b.childAges.includes(0) ? { crib: true } : {}), ...(rts.length > 1 ? { partner: refs[1 - i], connecting: b.connecting } : {}) },
         offers: prices[i].applied.length ? prices[i].applied.map((a) => a.title).join(", ") : null, bedType: rt.bedChoice ? (b.bed ?? "king") : null, breakfast: true, holdExpiresAt: new Date(Date.now() + HOLD_MINUTES * 60_000),
       };
     })).returning();

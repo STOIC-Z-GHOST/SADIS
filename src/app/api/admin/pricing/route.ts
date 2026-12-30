@@ -3,6 +3,7 @@ import { z } from "zod";
 import { asc, eq, notInArray } from "drizzle-orm";
 import { db } from "@/db";
 import { roomTypes, seasonRates, seasons } from "@/db/schema";
+import { tierOf } from "@/lib/tier";
 import { guard } from "@/lib/auth";
 
 export async function GET(req: Request) {
@@ -12,7 +13,7 @@ export async function GET(req: Request) {
   const ss = await db.select().from(seasons).orderBy(asc(seasons.startsOn));
   const rs = await db.select().from(seasonRates);
   return NextResponse.json({
-    rooms: rooms.map((r) => ({ id: r.id, name: r.name, blurb: r.blurb, bedChoice: r.bedChoice, photo: r.photo ?? "", active: r.active, units: r.units, baseRate: r.baseRate, breakfastRate: r.breakfastRate })),
+    rooms: rooms.map((r) => ({ id: r.id, name: r.name, blurb: r.blurb, bedChoice: r.bedChoice, photo: r.photo ?? "", active: r.active, units: r.units, baseRate: r.baseRate, breakfastRate: r.breakfastRate, tier: tierOf(r) })),
     seasons: ss.map((s) => ({ id: s.id, name: s.name, startsOn: s.startsOn, endsOn: s.endsOn, rates: Object.fromEntries(rs.filter((r) => r.seasonId === s.id).map((r) => [r.roomTypeId, r.nightlyRate])) })),
   });
 }
@@ -21,7 +22,7 @@ const date = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
 const photo = z.string().trim().max(300).refine((v) => v === "" || v.startsWith("/") || v.startsWith("https://"), "A photo link must start with / or https://");
 const Body = z.object({
   rooms: z.array(z.object({
-    id: z.number().int().optional(), name: z.string().trim().min(1, "Every room needs a name").max(60), blurb: z.string().trim().max(200), bedChoice: z.boolean(), photo, active: z.boolean(),
+    id: z.number().int().optional(), name: z.string().trim().min(1, "Every room needs a name").max(60), blurb: z.string().trim().max(200), bedChoice: z.boolean(), photo, tier: z.enum(["standard", "suite", "top"]), active: z.boolean(),
     units: z.number().int().min(0).max(500), baseRate: z.number().int().min(1, "Every room needs a low-season rate").max(10_000_000), breakfastRate: z.number().int().min(0).max(1_000_000),
   })).max(40),
   seasons: z.array(z.object({
@@ -44,7 +45,7 @@ export async function PUT(req: Request) {
     const taken = new Set(existing.map((r) => r.slug));
     let sort = Math.max(-1, ...existing.map((r) => r.sort));
     for (const r of rooms) {
-      const vals = { name: r.name, blurb: r.blurb, bedChoice: r.bedChoice, photo: r.photo || null, active: r.active, units: r.units, baseRate: r.baseRate, breakfastRate: r.breakfastRate };
+      const vals = { name: r.name, blurb: r.blurb, bedChoice: r.bedChoice, photo: r.photo || null, active: r.active, units: r.units, baseRate: r.baseRate, breakfastRate: r.breakfastRate, tier: r.tier };
       if (r.id && existing.some((e) => e.id === r.id)) { await tx.update(roomTypes).set(vals).where(eq(roomTypes.id, r.id)); continue; }
       const base = slugify(r.name); let slug = base, n = 1;
       while (taken.has(slug)) slug = `${base}-${++n}`;

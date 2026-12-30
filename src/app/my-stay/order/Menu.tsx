@@ -51,7 +51,9 @@ export default function Menu({ covers, first, last }: { covers: Record<string, C
         {later && <label className="fld">Deliver at (Addis time)<input type="datetime-local" required min={first} max={last} value={when} onChange={(e) => setWhen(e.target.value)} /></label>}
         {price.lines.map((l) => <div className="row" key={l.id}><span>{l.qty} × {l.name}</span><span>{l.amount ? etb(l.amount) : "Included"}</span></div>)}
         {price.fee > 0 && <div className="row"><span>Delivery fee</span><span>{etb(price.fee)}</span></div>}
-        <div className="row total"><span>To pay, taxes included</span><span>{etb(price.total)}</span></div>
+        {price.tax > 0 && <div className="row"><span>Tax (18%)</span><span>{etb(price.tax)}</span></div>}
+        {price.fee > 0 && price.lines.every((l) => !l.amount) && <div className="note" role="status">Your food is included. You pay only the {etb(price.fee)} delivery fee to your room, plus tax.</div>}
+        <div className="row total"><span>To pay</span><span>{etb(price.total)}</span></div>
         <button className="btn" disabled={busy || !price.lines.length}>{price.total ? "Pay and order" : "Place order"}</button>
         {err && <div className="err" role="alert">{err}</div>}
       </div>

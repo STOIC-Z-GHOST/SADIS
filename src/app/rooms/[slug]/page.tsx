@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { tierOf } from "@/lib/tier";
 import PerkTable from "@/components/PerkTable";
 import Footer from "@/components/Footer";
 import Header from "@/components/Header";
@@ -42,7 +43,7 @@ export default async function Room({ params }: { params: Promise<{ slug: string 
             <Link href={`/book?room=${r.slug}`} className="btn">Check availability</Link>
           </div>
         </div>
-        <PerkTable slug={r.slug} />
+        <PerkTable tier={tierOf(r)} />
       </main>
       <Footer />
     </>

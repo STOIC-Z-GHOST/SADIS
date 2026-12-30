@@ -1,6 +1,7 @@
+import type { Tier } from "@/lib/tier";
 // What one room includes. The side-by-side comparison lives only on the Rooms page.
-export default function Included({ slug }: { slug: string }) {
-  const suite = /^(executive|diplomatic|presidential)-/.test(slug), top = /^(diplomatic|presidential)-/.test(slug);
+export default function Included({ tier }: { tier: Tier }) {
+  const suite = tier !== "standard", top = tier === "top";
   const items = suite
     ? [["Breakfast", "Free, in the restaurant or in-room"], ["Lunch and dinner", "Free"], ["Airport transfer", "Free"], ...(top ? [["Car and driver", "Free, dedicated car"]] : [])]
     : [["Breakfast", "Free for every guest"], ["Airport transfer", "Free on stays of 3 nights or more"], ["Welcome dinner", "Free on stays of 5 nights or more"]];

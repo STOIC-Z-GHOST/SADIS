@@ -10,6 +10,7 @@ import { sign } from "./elite";
 import { etb } from "./fmt";
 import { stayExtras } from "./perks";
 import { quote } from "./pricing";
+import { tierOf } from "./tier";
 import { before } from "./rates";
 import { roomInfo } from "./room-info";
 
@@ -26,7 +27,7 @@ export async function offerFreed() {
       const [still] = await tx.select().from(waitlist).where(and(eq(waitlist.id, w.id), eq(waitlist.status, "waiting")));
       const [rt] = await tx.select().from(roomTypes).where(eq(roomTypes.id, w.roomTypeId));
       if (!still || !rt?.active || (await maxBooked(tx, rt.id, b.checkIn, b.checkOut)) >= rt.units) return null;
-      const x0 = b.extras!, ages = x0.childAges, party = { slug: rt.slug, adults: b.guests - ages.length, ages };
+      const x0 = b.extras!, ages = x0.childAges, party = { tier: tierOf(rt), adults: b.guests - ages.length, ages };
       const price = quote(b.checkIn, b.checkOut, rt.baseRate, await loadSeasonRates(tx, rt.id), Number(process.env.TAX_RATE ?? 0.18), undefined, { today: todayInAddis(), offers: await loadOffers(tx), elite: x0.choices?.elite });
       const x = stayExtras([party], price.nights, x0.choices ?? {});
       const sub = price.subtotal + x.total, tax = Math.round(sub * price.taxRate);
@@ -36,7 +37,7 @@ export async function offerFreed() {
         ref, txRef: `sadis-${randomUUID()}`, roomTypeId: rt.id, checkIn: b.checkIn, checkOut: b.checkOut, guests: b.guests, firstName: b.firstName, lastName: b.lastName, email: b.email, phone: b.phone, notes: b.notes,
         total: sub + tax, credit: Math.min(b.total, sub + tax), breakfast: true, bedType: rt.bedChoice ? (b.bedType ?? "king") : null, holdExpiresAt: until,
         offers: price.applied.map((a) => a.title).join(", ") || null,
-        extras: { ...x0, price: { nights: price.nights, rooms: price.rooms, discount: price.discount, tax }, included: x.rooms[0].included, lines: x.rooms[0].lines,
+        extras: { ...x0, price: { nights: price.nights, rooms: price.rooms, discount: price.discount, tax }, perks: x.rooms[0].perks, included: x.rooms[0].included, lines: x.rooms[0].lines,
           policy: { plan: "flex", holiday: price.holiday, firstNight: Math.round(price.lines[0].rate * (1 - price.discount / price.rooms) * (1 + price.taxRate)), bookedAt: x0.policy?.bookedAt ?? b.createdAt.toISOString() } },
       });
       await tx.update(waitlist).set({ status: "offered", offeredRef: ref, offerExpiresAt: until }).where(eq(waitlist.id, w.id));

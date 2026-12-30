@@ -64,6 +64,7 @@ export const roomTypes = pgTable("room_types", {
   bedChoice: boolean("bed_choice").notNull().default(false), // guest can ask for King or Twin
   sort: integer("sort").notNull().default(0),
   active: boolean("active").notNull().default(true), // false = hidden from the website (rooms are hidden, never deleted)
+  tier: text("tier"), // perks: standard, suite or top
   photo: text("photo"), // optional cover photo: "/photos/x.webp" or an https link
 });
 

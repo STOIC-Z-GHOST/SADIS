@@ -3,6 +3,7 @@ import { eq } from "drizzle-orm";
 import { db } from "@/db";
 import { roomTypes } from "@/db/schema";
 import { emailFromToken, isElite } from "@/lib/elite";
+import { tierOf } from "@/lib/tier";
 import { quote } from "@/lib/pricing";
 import { loadOffers, loadSeasonRates, maxBooked, todayInAddis } from "@/lib/data";
 
@@ -22,7 +23,7 @@ export async function GET(req: Request) {
     const price = quote(checkIn, checkOut, rt.baseRate, await loadSeasonRates(db, rt.id), Number(process.env.TAX_RATE ?? 0.18),
       { guests, breakfastRate: q.get("bf") === "1" ? rt.breakfastRate : 0 }, { today: todayInAddis(), offers: await loadOffers(db), elite, nonref: q.get("plan") === "nonref" });
     const free = rt.units - (await maxBooked(db, rt.id, checkIn, checkOut));
-    return NextResponse.json({ ...price, currency: "ETB", available: free > 0, room: { name: rt.name, bedChoice: rt.bedChoice } });
+    return NextResponse.json({ ...price, currency: "ETB", available: free > 0, room: { tier: tierOf(rt), name: rt.name, bedChoice: rt.bedChoice } });
   } catch (e) {
     return NextResponse.json({ error: (e as Error).message }, { status: 400 });
   }

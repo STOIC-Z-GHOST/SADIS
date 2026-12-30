@@ -165,3 +165,8 @@ h1,h2,h3,.cond h3{color:var(--ink)}
 .val{position:relative;flex:1;font-size:14px;font-weight:600;white-space:nowrap;cursor:pointer}.val.unset{color:#8a8274;font-weight:400}.val select{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;font-size:16px}
 @media(max-width:760px){.pop{width:100%}}
 @media(max-width:420px){.pop{padding:12px}.kid{padding:6px 4px}.kid .step{gap:2px}.kid .step button{width:28px}.val{font-size:13px}.caret{display:none}}
+/* never taller than the screen: a very short screen scrolls inside the panel */
+.pop{max-height:calc(100vh - 24px);max-height:calc(100dvh - 24px);overflow-y:auto;overscroll-behavior:contain}.pop>*{flex-shrink:0}
+/* let form fields shrink, so date inputs cannot push a phone screen sideways */
+.fld{min-width:0}
+.fld input,.fld select,.fld textarea{min-width:0;width:100%}

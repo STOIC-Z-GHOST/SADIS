@@ -1,5 +1,5 @@
 // Downloads Boska and Switzer from Fontshare into src/app/fonts, so the site serves them itself.
-// Runs before "dev" and "build". It never stops a build: a font it cannot get is replaced by a look-alike.
+// Runs before "dev" and "build". On your computer a font it cannot get is replaced by a look-alike; on Vercel or CI the build fails instead.
 import { copyFileSync, existsSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 
 const dir = new URL("../src/app/fonts/", import.meta.url);
@@ -54,6 +54,8 @@ for (const [name, weights] of Object.entries(WANT)) {
   if (standIn) {
     writeFileSync(marker, "stand-in fonts\n");
     if (css) console.warn(`Fontshare answered for ${name}:\n${css.slice(0, 1500)}`);
+    // On Vercel or CI, fail so the last good deployment stays live instead of shipping the wrong fonts.
+    if (process.env.VERCEL || process.env.CI) throw new Error(`Could not get the ${name} fonts. Commit the .woff2 files in src/app/fonts, or redeploy when Fontshare is reachable.`);
   } else {
     rmSync(marker, { force: true });
     console.log(`${name}: saved to src/app/fonts`);

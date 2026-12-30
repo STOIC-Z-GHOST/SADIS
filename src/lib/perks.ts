@@ -1,18 +1,17 @@
+import type { Tier } from "./tier";
 import type { Policy } from "./rates";
 // What is included and what costs extra. Pure rules, shared by checkout (preview) and the server (the charge).
 // SAMPLE PRICES in ETB, before tax: replace with the hotel's real ones.
 export const PRICES = { mealAdult: 1800, mealChild: 900, inRoomBreakfast: 300, airport: 1500, chauffeur: 4500, airportLarge: 2500, chauffeurLarge: 6500 }; // "Large": a bigger car for 4 or more guests
 
-const SUITES = ["executive-suite", "diplomatic-suite", "presidential-suite"];
-const TOP = ["diplomatic-suite", "presidential-suite"];
 
 export type Choices = { meals?: boolean; inRoomBreakfast?: boolean; airport?: boolean; chauffeurDays?: number; party?: number; elite?: boolean };
 
 export const carPrices = (party: number) => party >= 4 ? { airport: PRICES.airportLarge, chauffeur: PRICES.chauffeurLarge } : { airport: PRICES.airport, chauffeur: PRICES.chauffeur };
 export type Line = { label: string; amount: number; detail?: string[] };
 
-export function extrasFor(slug: string, nights: number, adults: number, ages: number[], c: Choices) {
-  const suite = SUITES.includes(slug), top = TOP.includes(slug);
+export function extrasFor(tier: Tier, nights: number, adults: number, ages: number[], c: Choices) {
+  const suite = tier !== "standard", top = tier === "top";
   const half = ages.filter((a) => a >= 5).length, free = ages.length - half;
   const f = (n: number) => n.toLocaleString("en-US");
   const airportFree = suite || nights >= 3 || !!c.elite;
@@ -44,11 +43,15 @@ export function extrasFor(slug: string, nights: number, adults: number, ages: nu
   if (days) lines.push({ label: `City Chauffeur, ${days} ${days === 1 ? "day" : "days"}`, amount: car.chauffeur * days });
   if (days && c.elite) lines.push({ label: "Returning guest, 20% off chauffeur", amount: -Math.round(car.chauffeur * days * 0.2) });
 
-  return { can, included, lines, days, airport: airportFree || !!c.airport, total: lines.reduce((t, l) => t + l.amount, 0) };
+  // What the booking gives, as data: ordering and "My stay" read this, never the wording above.
+  const perks: Perks = { tier, meals: suite || !!c.meals, breakfastDelivery: can.inRoomBreakfast && !!c.inRoomBreakfast, airport: airportFree || !!c.airport, carDays: top ? nights + 1 : days };
+
+  return { perks, can, included, lines, days, airport: airportFree || !!c.airport, total: lines.reduce((t, l) => t + l.amount, 0) };
 }
 
 // Stored with the booking, so staff, the guest and the email all see what was bought.
-export type Extras = { policy?: Policy; choices?: Choices; price?: { nights: number; rooms: number; discount: number; tax: number }; childAges: number[]; included: string[]; lines: Line[]; flight?: string; arrival?: string; partner?: string; connecting?: boolean; crib?: boolean };
+export type Perks = { tier: Tier; meals: boolean; breakfastDelivery: boolean; airport: boolean; carDays: number };
+export type Extras = { perks?: Perks; policy?: Policy; choices?: Choices; price?: { nights: number; rooms: number; discount: number; tax: number }; childAges: number[]; included: string[]; lines: Line[]; flight?: string; arrival?: string; partner?: string; connecting?: boolean; crib?: boolean };
 
 // Ages in whole years; 0 means under 12 months.
 export const ageBand = (a: number) => (a === 0 ? "0–12 mo" : a === 1 ? "1 yr" : `${a} yrs`);
@@ -65,11 +68,11 @@ export const extrasText = (x: Extras | null | undefined) => !x ? "" : [
 export const agesFrom = (s: string | null) => (s ? s.split(",").map(Number).filter((n) => Number.isInteger(n) && n >= 0 && n <= 11).slice(0, 5) : []);
 
 // One or two rooms. Meals follow each room's type; cars are charged once for the whole group.
-export function stayExtras(rooms: { slug: string; adults: number; ages: number[] }[], nights: number, c: Choices) {
+export function stayExtras(rooms: { tier: Tier; adults: number; ages: number[] }[], nights: number, c: Choices) {
   const party = rooms.reduce((t, r) => t + r.adults + r.ages.length, 0);
-  const free = rooms.map((r) => extrasFor(r.slug, nights, r.adults, r.ages, { elite: c.elite }).can);
+  const free = rooms.map((r) => extrasFor(r.tier, nights, r.adults, r.ages, { elite: c.elite }).can);
   const airportFree = free.some((x) => !x.airport), carFree = free.some((x) => !x.chauffeur);
-  const each = rooms.map((r, i) => extrasFor(r.slug, nights, r.adults, r.ages, {
+  const each = rooms.map((r, i) => extrasFor(r.tier, nights, r.adults, r.ages, {
     ...c, party, airport: i === 0 && !airportFree && c.airport, chauffeurDays: i === 0 && !carFree ? c.chauffeurDays : 0,
   }));
   const can = { meals: free.some((x) => x.meals), inRoomBreakfast: free.some((x) => x.inRoomBreakfast), airport: !airportFree, chauffeur: !carFree };

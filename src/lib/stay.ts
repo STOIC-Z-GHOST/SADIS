@@ -4,6 +4,7 @@ import { cookies } from "next/headers";
 import { db } from "@/db";
 import { bookings, guestRequests, roomTypes, waitlist } from "@/db/schema";
 import { before, kindOf, refundFor, type Policy } from "./rates";
+import { perksOf } from "./booking-perks";
 import { todayInAddis } from "./data";
 import { emailFromToken } from "./elite";
 
@@ -14,17 +15,14 @@ export async function currentStay() {
   if (!value?.startsWith("stay:")) return null;
   const [first] = await db.select().from(bookings).where(eq(bookings.ref, value.slice(5)));
   if (!first) return null;
-  const rows = await db.select({ b: bookings, room: roomTypes.name }).from(bookings).innerJoin(roomTypes, eq(bookings.roomTypeId, roomTypes.id))
+  const rows = await db.select({ b: bookings, room: roomTypes.name, slug: roomTypes.slug }).from(bookings).innerJoin(roomTypes, eq(bookings.roomTypeId, roomTypes.id))
     .where(first.groupRef ? eq(bookings.groupRef, first.groupRef) : eq(bookings.id, first.id));
   rows.sort((a, z) => Number(z.b.ref === (first.groupRef ?? first.ref)) - Number(a.b.ref === (first.groupRef ?? first.ref)));
   const main = rows[0].b;
-  const extras = rows.map((r) => r.b.extras);
-  const labels = extras.flatMap((x) => x?.lines.map((l) => l.label) ?? []);
-  const included = extras.flatMap((x) => x?.included ?? []);
   const paid = rows.every((r) => r.b.status === "paid");
   const nights = (Date.parse(main.checkOut) - Date.parse(main.checkIn)) / 86_400_000;
-  const carDays = included.some((t) => t.startsWith("Dedicated car")) ? nights + 1 : Number(labels.map((l) => l.match(/City Chauffeur, (\d+) day/)?.[1]).find(Boolean) ?? 0);
-  const airport = included.some((t) => t.startsWith("Airport")) || labels.some((l) => l.includes("Airport pickup"));
+  const perks = rows.map((r) => perksOf(r.b.extras, r.slug, nights));
+  const carDays = Math.max(...perks.map((p) => p.carDays)), airport = perks.some((p) => p.airport);
   const deadline = new Date(before(main.checkIn, 2));
   const total = rows.reduce((t, r) => t + r.b.total, 0);
   const policies = rows.map((r): Policy => r.b.extras?.policy ?? { plan: "flex", holiday: false, firstNight: Math.round(r.b.total / nights), bookedAt: r.b.createdAt.toISOString() });

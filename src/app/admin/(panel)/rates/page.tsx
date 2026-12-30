@@ -1,9 +1,10 @@
 "use client";
 import { useEffect, useState } from "react";
+import { TIERS, type Tier } from "@/lib/tier";
 
-type Room = { id?: number; name: string; blurb: string; bedChoice: boolean; photo: string; active: boolean; units: number; baseRate: number; breakfastRate: number };
+type Room = { tier: Tier; id?: number; name: string; blurb: string; bedChoice: boolean; photo: string; active: boolean; units: number; baseRate: number; breakfastRate: number };
 type Season = { id?: number; name: string; startsOn: string; endsOn: string; rates: Record<string, number> };
-const NEW_ROOM: Room = { name: "", blurb: "", bedChoice: false, photo: "", active: true, units: 1, baseRate: 0, breakfastRate: 0 };
+const NEW_ROOM: Room = { tier: "standard", name: "", blurb: "", bedChoice: false, photo: "", active: true, units: 1, baseRate: 0, breakfastRate: 0 };
 
 export default function Rates() {
   const [rooms, setRooms] = useState<Room[]>([]);
@@ -46,6 +47,7 @@ export default function Rates() {
               <label className="ck"><input type="checkbox" checked={r.bedChoice} onChange={(e) => setRoom(i, { bedChoice: e.target.checked })} />Guest can ask for King or Twin</label>
               <label className="ck"><input type="checkbox" checked={r.active} onChange={(e) => setRoom(i, { active: e.target.checked })} />Show on the website</label>
             </div>
+            <label className="fld">Perks<select value={r.tier} onChange={(e) => setRoom(i, { tier: e.target.value as Tier })}>{Object.entries(TIERS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label>
             <label className="fld">Cover photo link (optional, starts with / or https://)<input value={r.photo} onChange={(e) => setRoom(i, { photo: e.target.value })} placeholder="/photos/my-room.webp" /></label>
             <div className="row" style={{ flexWrap: "wrap", justifyContent: "flex-start", gap: 16 }}>
               <label className="fld" style={{ flex: "none" }}>Rooms<input className="num" type="number" min={0} value={r.units} onChange={(e) => setRoom(i, { units: num(e.target.value) })} /></label>

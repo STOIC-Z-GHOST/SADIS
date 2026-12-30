@@ -6,11 +6,12 @@ import PerksBox from "@/components/PerksBox";
 import { ROOM_DEFS } from "../../../scripts/rooms";
 import HolidayTerms from "@/components/HolidayTerms";
 import Conditions from "@/components/Conditions";
+import type { Tier } from "@/lib/tier";
 import { etb, stay } from "@/lib/fmt";
 import { fits, split } from "@/lib/room-info";
 import { ageBand, agesFrom, carPrices, stayExtras, PRICES, type Choices } from "@/lib/perks";
 
-type Quote = { discount: number; applied: { kind: string; title: string; percent: number }[]; freeBfGuests: number; nights: number; rooms: number; holiday: boolean; nonrefSaving: number; breakfast: number; subtotal: number; tax: number; taxRate: number; total: number; available: boolean; error?: string; room?: { name: string; bedChoice: boolean } };
+type Quote = { discount: number; applied: { kind: string; title: string; percent: number }[]; freeBfGuests: number; nights: number; rooms: number; holiday: boolean; nonrefSaving: number; breakfast: number; subtotal: number; tax: number; taxRate: number; total: number; available: boolean; error?: string; room?: { name: string; bedChoice: boolean; tier?: Tier } };
 
 function Checkout() {
   const q = useSearchParams();
@@ -64,7 +65,9 @@ function Checkout() {
 
   const tooMany = !parts;
   const bad = !quote || !!quote.error || !quote.available || tooMany;
-  const x = quote && !quote.error ? stayExtras(stayRooms, quote.nights, { ...c, elite: !!perks }) : undefined;
+  // Perks follow each room's setting, which arrives with its price.
+  const tiered = stayRooms.map((r, i) => ({ ...r, tier: quotes[i]?.room?.tier ?? ("standard" as Tier) }));
+  const x = quote && !quote.error ? stayExtras(tiered, quote.nights, { ...c, elite: !!perks }) : undefined;
   // Taxed room by room, exactly as the server does.
   const tax = x ? x.rooms.reduce((t, r, i) => t + Math.round(((quotes[i]?.subtotal ?? 0) + r.total) * quote!.taxRate), 0) : 0;
   const car = carPrices(guests);
@@ -101,7 +104,7 @@ function Checkout() {
               </section>
               {Object.values(x.can).some(Boolean) && <section className="card">
                 <h2>Add to your stay</h2>
-                {x.can.meals && tick("meals", "Lunch and dinner", `${etb(PRICES.mealAdult)} per adult${ages.length ? `, ${etb(PRICES.mealChild)} per child (5–11), free under age 5` : ""} · ${quote.nights} ${quote.nights === 1 ? "night" : "nights"}`, stayExtras(stayRooms, quote.nights, { meals: true, elite: !!perks }).total)}
+                {x.can.meals && tick("meals", "Lunch and dinner", `${etb(PRICES.mealAdult)} per adult${ages.length ? `, ${etb(PRICES.mealChild)} per child (5–11), free under age 5` : ""} · ${quote.nights} ${quote.nights === 1 ? "night" : "nights"}`, stayExtras(tiered, quote.nights, { meals: true, elite: !!perks }).total)}
                 {x.can.inRoomBreakfast && tick("inRoomBreakfast", "In-room breakfast", `${etb(PRICES.inRoomBreakfast)} flat delivery fee per day`, PRICES.inRoomBreakfast * quote.nights)}
                 {x.can.airport && tick("airport", "Airport pickup and drop-off", "Free on stays of 3 nights or more", car.airport)}
                 {x.can.chauffeur && <div className="add"><span><b>City Chauffeur Pass</b><br /><span className="note">Car and driver, up to 8 hours a day, within Addis, 6 AM – 10 PM. {etb(car.chauffeur)} per day.</span></span>
