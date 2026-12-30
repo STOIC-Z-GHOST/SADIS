@@ -141,7 +141,6 @@ h1,h2,h3,.cond h3{color:var(--ink)}
 .lead{min-height:540px;width:calc(100% - 48px)}.lead img,.arrive img{object-fit:cover}
 .lead::after{content:"";position:absolute;inset:0;background:linear-gradient(#0001,#0004 45%,#000c)}
 .lead>div{position:relative;z-index:1;padding:32px 24px;display:flex;flex-direction:column;align-items:center}.lead h1{color:#fff;font-size:clamp(34px,5vw,56px);text-shadow:0 2px 12px #0008}.lead p{margin:8px 0 20px;text-shadow:0 1px 8px #000a}
-.lead .btn{background:#fff;color:var(--ink);padding-left:26px;padding-right:26px}
 .arrive{min-height:560px;width:calc(100% - 48px);margin-bottom:48px;padding:24px}
 .glass{position:relative;background:#1c1b1899;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border-radius:16px;padding:22px 28px;max-width:100%}.glass h2{color:#fff}.glass p{margin:6px 0 16px}
 .quick{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end;justify-content:center;background:#fff;color:var(--ink);border-radius:12px;padding:12px;text-align:left}
@@ -188,3 +187,10 @@ h1,h2,h3,summary,.price,.tile div:last-child{font-weight:500}
 .note{font-family:var(--font-switzer),system-ui,sans-serif;color:#4a443b}
 /* the bottom selection bar is dark, so its button is light */
 .bar .btn{background:#fff;border-color:#fff;color:var(--ink);font-weight:600}.bar .btn:hover{background:var(--sand);color:var(--ink)}.bar .note{color:#e4ddd0}
+
+/* homepage: the booking bar sits on the first photo, offers on the second */
+.lead{overflow:visible;z-index:3}.lead>img,.lead::after{border-radius:16px}.lead::after{pointer-events:none}.lead>div{width:100%}.lead .quick{text-shadow:none;margin-top:4px}
+.arrive .glass{max-width:1040px}.arrive .glass>p{margin:6px 0 16px}.arrive .glass .small{margin:12px 0 0;font-size:13px}
+.deals{display:flex;flex-wrap:wrap;justify-content:center;gap:10px}.deals>div{flex:1 1 180px;max-width:240px;background:#fffffff0;color:var(--ink);border-radius:12px;padding:14px;text-shadow:none}.deals h3{margin:0 0 4px;font-size:18px}.deals p{margin:0;font-size:13px;line-height:1.5}
+@media(min-width:761px){.arrive::after{-webkit-mask-image:radial-gradient(ellipse 66% 64% at 50% 76%,#000 62%,rgba(0,0,0,.72) 74%,rgba(0,0,0,.34) 87%,transparent 100%);mask-image:radial-gradient(ellipse 66% 64% at 50% 76%,#000 62%,rgba(0,0,0,.72) 74%,rgba(0,0,0,.34) 87%,transparent 100%)}}
+@media(max-width:760px){.lead{min-height:0;padding:0}.lead>div{padding:28px 14px}.deals>div{max-width:none;flex-basis:100%}}

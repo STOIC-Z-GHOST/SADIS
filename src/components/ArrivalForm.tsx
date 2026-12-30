@@ -28,7 +28,7 @@ export default function ArrivalForm() {
   // Scroll once, when a panel opens: far enough to show it, never so far that the section heading leaves the screen.
   // After that the panel only scrolls inside itself, so adding children never moves the page.
   useEffect(() => {
-    const el = pop.current, title = box.current?.closest("section")?.querySelector("h2");
+    const el = pop.current, title = box.current?.closest("section")?.querySelector("h1, h2");
     if (!el || !title) return;
     el.style.maxHeight = "none";
     const r = el.getBoundingClientRect();

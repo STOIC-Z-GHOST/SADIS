@@ -14,7 +14,7 @@ export const dynamic = "force-dynamic"; // offers follow the dashboard
 
 // SAMPLE details: keep only what the hotel really offers.
 const AMENITIES = [["Wi-Fi", "Free in all rooms"], ["Breakfast", "Free, 6:30 – 10:30"], ["Airport transfer", "Free on 3+ nights and in suites"], ["Parking", "Free for guests"], ["Fitness room", "Open daily"], ["Front desk", "24 hours"], ["Laundry", "Same-day"], ["Meeting room", "Up to 10 people"]];
-const KNOW = [["Check-in and check-out", "Check in from 2:00 PM. Check out by 12:00 noon."], ["Cancellation", "Free up to 48 hours before check-in. Cancel under My stay."], ["Payment", "Pay with Chapa: mobile money, bank or card."], ["Children", "Children under the age of 5 eat free, and ages 5–11 pay half price."]];
+const KNOW = [["Check-in and check-out", "Check in from 2:00 PM. Check out by 12:00 noon."], ["Cancellation", "Free up to 48 hours before check-in; holiday dates have their own rule. Cancel under My stay."], ["Payment", "Pay with Chapa: mobile money, bank or card."], ["Children", "Children under the age of 5 eat free, and ages 5–11 pay half price."]];
 
 export default async function Home() {
   const offers = await loadOffers(db).then((all) => all.filter((o) => o.kind !== "weekend_breakfast")).catch((e) => { console.error("offers query failed:", e); return []; });
@@ -22,24 +22,29 @@ export default async function Home() {
     <>
       <Header />
       <main>
-        <div className="lead">
+        <section className="lead" aria-label="Find a room">
           <Image src="/photos/hero-lounge.webp" alt="Hotel lounge with marble floor and warm wall lamps" fill sizes="(max-width: 1200px) 100vw, 1150px" priority />
           <div>
             <h1>A quiet place to <em>stay.</em></h1>
             <p>Rooms and suites designed for rest. Choose your dates and book in minutes.</p>
-            <Link href="/book" className="btn">Check availability</Link>
+            <ArrivalForm />
           </div>
-        </div>
+        </section>
         <div className="center pad">
           <h2>Welcome to Sadis</h2>
           <p>Warm Ethiopian hospitality, calm rooms and unhurried mornings.</p>
         </div>
-        <section className="arrive" aria-labelledby="arrive-title">
+        <section className="arrive" id="offers" aria-labelledby="arrive-title">
           <Image src="/photos/arrival-lobby.webp" alt="Marble entrance hall with a revolving door and front desk" fill sizes="(max-width: 1200px) 100vw, 1150px" />
           <div className="glass">
-            <h2 id="arrive-title">Arrival and check-in</h2>
+            <h2 id="arrive-title">Arrival and offers</h2>
             <p>Our front desk is open 24 hours. Check in from 2:00 PM, check out by 12:00 noon.</p>
-            <ArrivalForm />
+            <div className="deals">
+              {offers.map((o) => <div key={o.id}><h3>{o.title}</h3><p>{describe(o)}</p></div>)}
+              <div><h3>Weekend brunch</h3><p>Brunch until 2 PM and Sunday checkout at 3 PM, subject to availability.</p></div>
+              <div><h3>Returning guests</h3><p>After three stays, every fifth night is free.</p></div>
+            </div>
+            <p className="small">Discounts are applied automatically at checkout.</p>
           </div>
         </section>
         <section className="split">
@@ -57,14 +62,6 @@ export default async function Home() {
             <p>Breakfast from 6:30 to 10:30, lunch and dinner through the day, and a traditional coffee ceremony each afternoon.</p>
           </div>
         </section>
-        {(
-          <div className="center pad" id="offers">
-            <h2>Offers</h2>
-            <div className="offers">{offers.map((o) => <div className="card" key={o.id}><h3>{o.title}</h3><p>{describe(o)}</p></div>)}<div className="card"><h3>Weekend brunch and late checkout</h3><p>Brunch until 2 PM, and Sunday checkout at 3 PM, subject to availability.</p></div></div>
-            <p className="note">Discounts are applied automatically at checkout.</p>
-          <div className="elite"><h3>Returning guests: every fifth night is free</h3><p>After three stays with us, book five nights and pay for four. Claim it at checkout with your email.</p></div>
-          </div>
-        )}
         <section className="pad wrap" id="amenities">
           <h2 className="center">At the hotel</h2>
           <div className="grid4">{AMENITIES.map(([t, d]) => <div className="card" key={t}><h3>{t}</h3><p>{d}</p></div>)}</div>
