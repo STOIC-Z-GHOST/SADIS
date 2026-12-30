@@ -182,3 +182,9 @@ h1,h2,h3,.cond h3{color:var(--ink)}
 .arrive::after{content:"";position:absolute;inset:0;border-radius:16px;pointer-events:none;background:linear-gradient(#1c1b1866,#1c1b1899 45%,#1c1b18cc);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px)}
 .glass{padding:0;width:100%}.quick{grid-template-columns:1fr}.quick .go .btn{width:100%;height:auto}}
 @media(max-width:760px){.quick .go .btn{min-height:54px}}
+/* readability: Boska's regular weight is very fine, so headings and prices use the medium one */
+h1,h2,h3,summary,.price,.tile div:last-child{font-weight:500}
+/* small units such as "ETB / night" use the plain body font, darker */
+.note{font-family:var(--font-switzer),system-ui,sans-serif;color:#4a443b}
+/* the bottom selection bar is dark, so its button is light */
+.bar .btn{background:#fff;border-color:#fff;color:var(--ink);font-weight:600}.bar .btn:hover{background:var(--sand);color:var(--ink)}.bar .note{color:#e4ddd0}
