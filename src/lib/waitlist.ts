@@ -12,7 +12,7 @@ import { stayExtras } from "./perks";
 import { quote } from "./pricing";
 import { tierOf } from "./tier";
 import { before } from "./rates";
-import { roomInfo } from "./room-info";
+import { infoOf } from "./room-info";
 
 export async function offerFreed() {
   await db.update(waitlist).set({ status: "expired" }).where(and(eq(waitlist.status, "offered"), lt(waitlist.offerExpiresAt, new Date())));
@@ -54,7 +54,7 @@ export async function loadOffer(ref: string) {
   const [backup] = await db.select().from(bookings).where(eq(bookings.ref, w.backupRef));
   if (!b || b.status !== "pending" || !backup || backup.status !== "paid") return null;
   const [rt] = await db.select().from(roomTypes).where(eq(roomTypes.id, b.roomTypeId));
-  return { w, b, backup, room: rt.name, max: roomInfo(rt.slug).max, due: b.total - b.credit, back: backup.total - b.credit };
+  return { w, b, backup, room: rt.name, max: infoOf(rt).max, due: b.total - b.credit, back: backup.total - b.credit };
 }
 
 export async function keepBackup(ref: string) {

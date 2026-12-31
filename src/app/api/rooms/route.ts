@@ -1,7 +1,7 @@
 import { offerFreed } from "@/lib/waitlist";
 import { after, NextResponse } from "next/server";
 import { db } from "@/db";
-import { fits, roomInfo, split } from "@/lib/room-info";
+import { fits, infoOf, split, whyNot } from "@/lib/room-info";
 import { tierOf } from "@/lib/tier";
 import { agesFrom } from "@/lib/perks";
 import { quote } from "@/lib/pricing";
@@ -27,13 +27,13 @@ export async function GET(req: Request) {
       const free = rt.units - (await maxBooked(db, rt.id, checkIn, checkOut));
       return {
         slug: rt.slug, name: rt.name, blurb: rt.blurb, bedChoice: rt.bedChoice, breakfastRate: rt.breakfastRate, photo: rt.photo,
-        nights: plain.nights, roomsTotal: plain.rooms, avgRate: Math.round(plain.rooms / plain.nights), available: free > 0 && fits(rt.slug, adults, ages.length), suite: tierOf(rt) !== "standard", maxGuests: roomInfo(rt.slug).max, tooSmall: !fits(rt.slug, adults, ages.length), open: free > 0, two: free > 1,
+        nights: plain.nights, roomsTotal: plain.rooms, avgRate: Math.round(plain.rooms / plain.nights), available: free > 0 && fits(infoOf(rt), adults, ages), suite: tierOf(rt) !== "standard", info: infoOf(rt), why: whyNot(infoOf(rt), adults, ages), tooSmall: !fits(infoOf(rt), adults, ages), open: free > 0, two: free > 1,
         totalNoBf: plain.total, totalBf: withBf.total, offers: plain.applied.map((a) => a.title),
         bfOffers: withBf.applied.filter((a) => a.kind === "weekend_breakfast").map((a) => a.title), freeBfGuests: plain.freeBfGuests,
       };
     }));
     // Two-room choices for groups: the cheapest, the cheapest matching pair and the cheapest with a suite.
-    const all = adults > 1 && guests > 2 ? rooms.flatMap((a, i) => rooms.slice(i).filter((z) => a.open && (z === a ? a.two : z.open) && split(a.slug, z.slug, adults, ages))
+    const all = adults > 1 && guests > 2 ? rooms.flatMap((a, i) => rooms.slice(i).filter((z) => a.open && (z === a ? a.two : z.open) && split(a.info, z.info, adults, ages))
       .map((z) => ({ a: a.slug, b: z.slug, perNight: a.avgRate + z.avgRate, total: a.totalNoBf + z.totalNoBf }))).sort((x, y) => x.total - y.total) : [];
     const pairs = [...new Set([all[0], all.find((p) => p.a === p.b && p !== all[0]), all.find((p) => rooms.some((x) => x.suite && (x.slug === p.a || x.slug === p.b)) && p !== all[0])].filter((p) => !!p))];
     after(() => offerFreed().catch(console.error));

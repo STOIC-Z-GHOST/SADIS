@@ -4,14 +4,15 @@ import { bookings, relocations, roomTypes, waitlist } from "@/db/schema";
 import { verify } from "./chapa";
 import { maxBooked } from "./data";
 import { notifyStaff, sendConfirmation } from "./email";
+import { regroup } from "./group-link";
 import { settleOrder } from "./orders";
 import { offerFreed } from "./waitlist";
 
 // Always asks Chapa itself before giving value; safe to call many times (webhook retries, return page).
-// A two-room stay is two bookings and one payment: they are confirmed, or sent to review, together.
+// A stay with several rooms is one booking per room and one payment: they are confirmed, or sent to review, together.
 export async function settle(txRef: string) {
   if (txRef.startsWith("order-")) { await settleOrder(txRef); return "order"; }
-  const [b] = await db.select().from(bookings).where(eq(bookings.txRef, txRef.replace(/-b$/, "")));
+  const [b] = await db.select().from(bookings).where(eq(bookings.txRef, txRef.replace(/-[bc]$/, "")));
   if (!b) return "unknown";
   if (b.status === "paid" || b.status === "review" || b.cancelledAt) return b.status;
   const v = await verify(b.txRef);
@@ -54,6 +55,7 @@ export async function settle(txRef: string) {
       else if (next === "paid") {
         await tx.update(bookings).set({ status: "cancelled", cancelledAt: new Date() }).where(eq(bookings.id, old.id));
         await tx.update(relocations).set({ status: "moved", newRef: done.ref }).where(eq(relocations.ref, from));
+        await regroup(tx, old.id, done.id);
       }
     }
     await tx.update(bookings).set({ status: next }).where(inArray(bookings.id, ids));

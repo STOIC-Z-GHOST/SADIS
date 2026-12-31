@@ -1,6 +1,6 @@
 import { extrasText, receiptRows, type Extras } from "@/lib/perks";
 import { notFound } from "next/navigation";
-import { eq } from "drizzle-orm";
+import { and, eq, ne } from "drizzle-orm";
 import { db } from "@/db";
 import { bookings, roomTypes } from "@/db/schema";
 import { settle } from "@/lib/settle";
@@ -28,7 +28,9 @@ export default async function Booking({ params }: { params: Promise<{ ref: strin
   if (!row) notFound();
   if (row.b.status === "pending") { await settle(row.b.txRef).catch(() => {}); row = (await load(ref))!; }
   const { b, room } = row;
-  const other = b.groupRef && b.extras?.partner ? await load(b.extras.partner) : undefined;
+  const others = b.groupRef && b.extras?.partner
+    ? await db.select({ b: bookings, room: roomTypes.name }).from(bookings).innerJoin(roomTypes, eq(roomTypes.id, bookings.roomTypeId)).where(and(eq(bookings.groupRef, b.groupRef), ne(bookings.ref, b.ref)))
+    : [];
   const copy = {
     paid: ["Booking confirmed", `Thank you, ${b.firstName}. We look forward to welcoming you.`],
     review: ["We are confirming your booking", `Your payment was received but needs a quick check by our team. We will contact you at ${b.email}.`],
@@ -52,12 +54,10 @@ export default async function Booking({ params }: { params: Promise<{ ref: strin
             {b.offers && !b.extras?.price && <div className="row"><span>Offers</span><span>{b.offers}</span></div>}
             <div className="row"><span>Check-in</span><span>{long(b.checkIn)}</span></div>
             <div className="row"><span>Check-out</span><span>{long(b.checkOut)}</span></div>
-            <Receipt title={other ? `${room} (${b.ref})` : "Price details"} x={b.extras} offers={b.offers} total={b.total} />
+            <Receipt title={others.length ? `${room} (${b.ref})` : "Price details"} x={b.extras} offers={b.offers} total={b.total} />
             {b.credit > 0 && <div className="row note"><span>Paid with your earlier booking</span><span>{etb(b.credit)}</span></div>}
-            {other && <>
-              <Receipt title={`${other.room} (${other.b.ref})`} x={other.b.extras} offers={other.b.offers} total={other.b.total} />
-              <div className="row total"><span>Total for both rooms</span><span>{etb(b.total + other.b.total)}</span></div>
-            </>}
+            {others.map((o) => <Receipt key={o.b.ref} title={`${o.room} (${o.b.ref})`} x={o.b.extras} offers={o.b.offers} total={o.b.total} />)}
+            {others.length > 0 && <div className="row total"><span>Total for all rooms</span><span>{etb(others.reduce((t, o) => t + o.b.total, b.total))}</span></div>}
           </div>
           {(b.status === "expired" || b.status === "cancelled") && <a className="btn" href="/book">Choose new dates</a>}
         </section>

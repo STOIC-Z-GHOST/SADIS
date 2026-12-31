@@ -56,7 +56,7 @@ export type Extras = { apology?: number; voucherDays?: number; movedFrom?: strin
 // Ages in whole years; 0 means under 12 months.
 export const ageBand = (a: number) => (a === 0 ? "0–12 mo" : a === 1 ? "1 yr" : `${a} yrs`);
 export const extrasText = (x: Extras | null | undefined) => !x ? "" : [
-  x.partner ? `Two-room booking with ${x.partner}` : "",
+  x.partner ? `${x.partner.split(", ").length + 1}-room booking with ${x.partner}` : "",
   x.policy ? (x.policy.plan === "nonref" ? "Non-refundable rate" : x.policy.holiday ? "Holiday cancellation rule" : "Flexible rate") : "",
   x.voucherDays ? voucherText(x.voucherDays) : "",
   x.crib ? "Crib requested" : "",

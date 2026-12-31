@@ -74,6 +74,12 @@ export const roomTypes = pgTable("room_types", {
   sort: integer("sort").notNull().default(0),
   active: boolean("active").notNull().default(true), // false = hidden from the website (rooms are hidden, never deleted)
   tier: text("tier"), // perks: standard, suite or top
+  // Empty means the sample default in lib/room-info.
+  size: integer("size"),
+  maxAdults: integer("max_adults"),
+  maxChildren: integer("max_children"),
+  maxGuests: integer("max_guests"),
+  features: jsonb("features").$type<string[]>(),
   photo: text("photo"), // optional cover photo: "/photos/x.webp" or an https link
 });
 

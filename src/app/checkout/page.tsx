@@ -8,7 +8,7 @@ import HolidayTerms from "@/components/HolidayTerms";
 import Conditions from "@/components/Conditions";
 import type { Tier } from "@/lib/tier";
 import { etb, stay } from "@/lib/fmt";
-import { fits, split } from "@/lib/room-info";
+import { splitRooms, type Info } from "@/lib/room-info";
 import { ageBand, agesFrom, carPrices, stayExtras, PRICES, type Choices } from "@/lib/perks";
 
 type Quote = { discount: number; applied: { kind: string; title: string; percent: number }[]; freeBfGuests: number; nights: number; rooms: number; holiday: boolean; nonrefSaving: number; breakfast: number; subtotal: number; tax: number; taxRate: number; total: number; available: boolean; error?: string; room?: { name: string; bedChoice: boolean; tier?: Tier } };
@@ -26,9 +26,14 @@ function Checkout() {
   const [plan, setPlan] = useState<"flex" | "nonref">("flex");
   const [perks, setPerks] = useState<{ email: string; token: string }>();
   const room2 = q.get("room2") ?? undefined;
+  const room3 = room2 ? q.get("room3") ?? undefined : undefined;
+  const slugs = [room, room2, room3].filter((s): s is string => !!s);
   const connecting = q.get("connect") === "1";
-  const parts = room2 ? split(room, room2, adults, ages) : fits(room, adults, ages.length) ? [{ adults, ages }] : null;
-  const stayRooms = [room, room2].slice(0, parts?.length ?? 1).map((s, i) => ({ slug: s!, ...(parts?.[i] ?? { adults, ages }) }));
+  const [limits, setLimits] = useState<Record<string, Info>>();
+  useEffect(() => { fetch("/api/limits").then((r) => r.json()).then(setLimits).catch(() => setLimits({})); }, []);
+  const infos = slugs.map((s) => limits?.[s]).filter((i): i is Info => !!i);
+  const parts = infos.length === slugs.length ? splitRooms(infos, adults, ages) : null;
+  const stayRooms = slugs.slice(0, parts?.length ?? 1).map((s, i) => ({ slug: s, ...(parts?.[i] ?? { adults, ages }) }));
   const [quote, setQuote] = useState<Quote>();
   const [quotes, setQuotes] = useState<Quote[]>([]);
   const [busy, setBusy] = useState(false);
@@ -55,7 +60,7 @@ function Checkout() {
     setBusy(true); setErr("");
     const res = await fetch("/api/bookings", {
       method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ plan, wait, perks: perks?.token, agree, crib: !!f("crib"), room, room2, connecting, checkIn: from, checkOut: to, guests, bed, childAges: ages, ...c, flight: f("flight") || undefined, arrival: f("arrival") || undefined, firstName: f("firstName"), lastName: f("lastName"), email: f("email"), phone: f("phone") || undefined, notes: f("notes") || undefined }),
+      body: JSON.stringify({ plan, wait, perks: perks?.token, agree, crib: !!f("crib"), room, room2, room3, connecting, checkIn: from, checkOut: to, guests, bed, childAges: ages, ...c, flight: f("flight") || undefined, arrival: f("arrival") || undefined, firstName: f("firstName"), lastName: f("lastName"), email: f("email"), phone: f("phone") || undefined, notes: f("notes") || undefined }),
     });
     const j = await res.json().catch(() => ({}));
     if (res.ok && j.checkoutUrl) { window.location.href = j.checkoutUrl; return; }
@@ -63,8 +68,8 @@ function Checkout() {
     setErr(j.error ?? "Something went wrong. Please try again."); setBusy(false);
   }
 
-  const tooMany = !parts;
-  const bad = !quote || !!quote.error || !quote.available || tooMany;
+  const tooMany = !!limits && !parts;
+  const bad = !quote || !!quote.error || !quote.available || !parts;
   // Perks follow each room's setting, which arrives with its price.
   const tiered = stayRooms.map((r, i) => ({ ...r, tier: quotes[i]?.room?.tier ?? ("standard" as Tier) }));
   const x = quote && !quote.error ? stayExtras(tiered, quote.nights, { ...c, elite: !!perks }) : undefined;
@@ -116,11 +121,12 @@ function Checkout() {
                 <div className="note">Optional — you can also send flight details later.</div>
               </section>}
             </>)}
-            {ages.includes(0) && <section className="card"><label className="ck"><input type="checkbox" name="crib" /> I need a crib (subject to availability)</label></section>}
+            {ages.some((n) => n < 2) && <section className="card"><label className="ck"><input type="checkbox" name="crib" defaultChecked /> I need a crib for my baby (under 2)</label></section>}
             <section className="card">
               <h2>Booking conditions</h2>
               <Conditions kind={plan === "nonref" && quote && quote.nonrefSaving > 0 ? "nonref" : quote?.holiday ? "holiday" : "flex"} />
               <label className="ck agree"><input type="checkbox" required checked={agree} onChange={(e) => setAgree(e.target.checked)} /> I agree to the booking conditions</label>
+              <div className="note">How we use your details: <a href="/privacy" target="_blank" rel="noopener" style={{ textDecoration: "underline" }}>privacy policy</a>.</div>
             </section>
             <section className="card">
               <h2>Payment</h2>
@@ -134,7 +140,7 @@ function Checkout() {
             {quote && !quote.error ? (<>
               <h2>{quote.room?.name}</h2>
               <div className="note" style={{ fontSize: 15 }}>{stay(from, to)} · {quote.nights} {quote.nights === 1 ? "night" : "nights"} · {party}</div>
-              {room2 && <div className="note">2 rooms{connecting ? " · connecting rooms requested, not guaranteed" : ""}</div>}
+              {room2 && <div className="note">{slugs.length} rooms{connecting ? " · connecting rooms requested, not guaranteed" : ""}</div>}
               <div className="note" style={{ fontSize: 15 }}>{quote.room?.bedChoice ? `${bed === "king" ? "King" : "Twin"} bed (request)` : "King bed"} · <a href={`/rooms/select?in=${from}&out=${to}&guests=${guests}&ages=${ages.join(",")}&room=${room}`} style={{ color: "var(--terra)" }}>Change</a></div>
               <div className="sum">
                 <div className="row"><span>Rooms</span><span>{etb(quote.rooms)}</span></div>
@@ -146,7 +152,7 @@ function Checkout() {
                 <div className="row" style={{ fontWeight: 500, fontSize: 18 }}><span>Total</span><span>{etb(quote.subtotal + (x?.total ?? 0) + tax)}</span></div>
               </div>
             </>) : <p className="note">{quote?.error ?? "Loading…"}</p>}
-            {tooMany && <div className="err" role="alert">Your group does not fit this choice. <a href={`/rooms/select?in=${from}&out=${to}&guests=${guests}&ages=${ages.join(",")}`}>Pick a larger suite or two rooms</a></div>}
+            {tooMany && <div className="err" role="alert">Your group does not fit this choice. <a href={`/group?in=${from}&out=${to}&adults=${adults}&ages=${ages.join(",")}`}>See other room options</a></div>}
             {quote && !quote.error && !quote.available && <div className="err" role="alert">These dates are no longer available. <a href="/book">Choose other dates</a></div>}
             {err && <div className="err" role="alert">{err}</div>}
             <button className="btn" disabled={bad || busy}>{busy ? "Redirecting to Chapa…" : "Pay with Chapa"}</button>

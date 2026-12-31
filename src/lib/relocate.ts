@@ -10,8 +10,9 @@ import { sign } from "./elite";
 import { etb, stay } from "./fmt";
 import { stayExtras, type Extras } from "./perks";
 import { quote } from "./pricing";
-import { fits } from "./room-info";
+import { fits, infoOf } from "./room-info";
 import { tierOf } from "./tier";
+import { regroup } from "./group-link";
 import { dropWaitlist } from "./waitlist";
 
 export const OFF = 0.15;
@@ -39,7 +40,7 @@ export async function loadMove(ref: string) {
 
 async function priceFor(q: Parameters<typeof maxBooked>[0], b: Booking, from: { id: number; baseRate: number }, rt: typeof roomTypes.$inferSelect) {
   const ages = b.extras?.childAges ?? [], adults = b.guests - ages.length, choices = b.extras?.choices ?? {};
-  if (rt.id === from.id || !rt.active || !fits(rt.slug, adults, ages.length) || (await maxBooked(q, rt.id, b.checkIn, b.checkOut)) >= rt.units) return null;
+  if (rt.id === from.id || !rt.active || !fits(infoOf(rt), adults, ages) || (await maxBooked(q, rt.id, b.checkIn, b.checkOut)) >= rt.units) return null;
   const price = quote(b.checkIn, b.checkOut, rt.baseRate, await loadSeasonRates(q, rt.id), Number(process.env.TAX_RATE ?? 0.18), undefined, { today: todayInAddis(), offers: await loadOffers(q), elite: choices.elite });
   const x = stayExtras([{ tier: tierOf(rt), adults, ages }], price.nights, choices);
   const sub = price.subtotal + x.total, tax = Math.round(sub * price.taxRate), full = sub + tax;
@@ -60,6 +61,7 @@ export async function takeRefund(ref: string) {
     const used = await tx.update(relocations).set({ status: "refunded" }).where(and(eq(relocations.ref, ref), eq(relocations.status, "open"))).returning();
     const gone = used.length ? await tx.update(bookings).set({ status: "cancelled", cancelledAt: new Date() }).where(and(eq(bookings.id, m.b.id), eq(bookings.status, "paid"))).returning() : [];
     if (!gone.length) return false;
+    await regroup(tx, m.b.id);
     await tx.insert(guestRequests).values({ ref, kind: "refund", detail: `Room unavailable, full refund ${etb(m.b.total)}`, at: todayInAddis() });
     return true;
   });
@@ -99,6 +101,7 @@ export async function takeRoom(ref: string, slug: string) {
       offers: o.price.applied.map((a) => a.title).join(", ") || null, extras, status: now ? "paid" : "pending", holdExpiresAt: new Date(Date.now() + 30 * 60_000),
     }).returning();
     if (now) {
+      await regroup(tx, b.id, row.id);
       await tx.update(relocations).set({ status: "moved", newRef }).where(eq(relocations.ref, ref));
       if (o.difference < 0) await tx.insert(guestRequests).values({ ref: newRef, kind: "refund", detail: `Room change, refund ${etb(-o.difference)}`, at: todayInAddis() });
     }

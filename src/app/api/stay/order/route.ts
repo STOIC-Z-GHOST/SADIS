@@ -5,6 +5,7 @@ import { eq } from "drizzle-orm";
 import { db } from "@/db";
 import { foodOrders } from "@/db/schema";
 import { initialize } from "@/lib/chapa";
+import { notifyOrder } from "@/lib/email";
 import { MENU, priceOrder, served } from "@/lib/menu";
 import { addisNow, canOrder, coverFor, lockStay } from "@/lib/orders";
 import { currentStay } from "@/lib/stay";
@@ -44,7 +45,10 @@ export async function POST(req: Request) {
     return row;
   });
   if (!order) return fail("Please wait for your earlier orders to arrive.", 429);
-  if (!order.total) return NextResponse.json({ ok: true });
+  if (!order.total) {
+    await notifyOrder(order.txRef, "New food order");
+    return NextResponse.json({ ok: true });
+  }
   try {
     const url = await initialize({ amount: order.total, email: s.main.email, firstName: s.main.firstName, lastName: s.main.lastName, phone: s.main.phone ?? undefined, txRef: order.txRef, ref: s.main.ref, returnPath: `/my-stay/order?paid=${order.txRef}`, description: `Order ${order.id}` });
     return NextResponse.json({ url });

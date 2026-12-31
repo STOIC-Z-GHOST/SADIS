@@ -4,6 +4,7 @@ import { asc, eq, notInArray } from "drizzle-orm";
 import { db } from "@/db";
 import { roomTypes, seasonRates, seasons } from "@/db/schema";
 import { tierOf } from "@/lib/tier";
+import { infoOf } from "@/lib/room-info";
 import { guard } from "@/lib/auth";
 
 export async function GET(req: Request) {
@@ -13,7 +14,7 @@ export async function GET(req: Request) {
   const ss = await db.select().from(seasons).orderBy(asc(seasons.startsOn));
   const rs = await db.select().from(seasonRates);
   return NextResponse.json({
-    rooms: rooms.map((r) => ({ id: r.id, name: r.name, blurb: r.blurb, bedChoice: r.bedChoice, photo: r.photo ?? "", active: r.active, units: r.units, baseRate: r.baseRate, breakfastRate: r.breakfastRate, tier: tierOf(r) })),
+    rooms: rooms.map((r) => ({ id: r.id, name: r.name, blurb: r.blurb, bedChoice: r.bedChoice, photo: r.photo ?? "", active: r.active, units: r.units, baseRate: r.baseRate, breakfastRate: r.breakfastRate, tier: tierOf(r), size: infoOf(r).size, maxAdults: infoOf(r).maxAdults, maxChildren: infoOf(r).maxChildren, maxGuests: infoOf(r).max, features: infoOf(r).features })),
     seasons: ss.map((s) => ({ id: s.id, name: s.name, startsOn: s.startsOn, endsOn: s.endsOn, rates: Object.fromEntries(rs.filter((r) => r.seasonId === s.id).map((r) => [r.roomTypeId, r.nightlyRate])) })),
   });
 }
@@ -24,7 +25,9 @@ const Body = z.object({
   rooms: z.array(z.object({
     id: z.number().int().optional(), name: z.string().trim().min(1, "Every room needs a name").max(60), blurb: z.string().trim().max(200), bedChoice: z.boolean(), photo, tier: z.enum(["standard", "suite", "top"]), active: z.boolean(),
     units: z.number().int().min(0).max(500), baseRate: z.number().int().min(1, "Every room needs a low-season rate").max(10_000_000), breakfastRate: z.number().int().min(0).max(1_000_000),
-  })).max(40),
+    size: z.number().int().min(0).max(2000), maxAdults: z.number().int().min(1, "Each room needs at least 1 adult").max(8), maxChildren: z.number().int().min(0).max(5), maxGuests: z.number().int().min(1).max(8, "A room can take up to 8 guests"),
+    features: z.array(z.string().trim().min(1).max(40)).max(20),
+  }).refine((r) => r.maxGuests >= r.maxAdults, { message: "Max guests cannot be lower than max adults" })).max(40),
   seasons: z.array(z.object({
     id: z.number().int().optional(), name: z.string().trim().min(1, "Every season needs a name").max(60), startsOn: date, endsOn: date,
     rates: z.record(z.string(), z.number().int().min(1).max(10_000_000)),
@@ -45,7 +48,7 @@ export async function PUT(req: Request) {
     const taken = new Set(existing.map((r) => r.slug));
     let sort = Math.max(-1, ...existing.map((r) => r.sort));
     for (const r of rooms) {
-      const vals = { name: r.name, blurb: r.blurb, bedChoice: r.bedChoice, photo: r.photo || null, active: r.active, units: r.units, baseRate: r.baseRate, breakfastRate: r.breakfastRate, tier: r.tier };
+      const vals = { name: r.name, blurb: r.blurb, bedChoice: r.bedChoice, photo: r.photo || null, active: r.active, units: r.units, baseRate: r.baseRate, breakfastRate: r.breakfastRate, tier: r.tier, size: r.size, maxAdults: r.maxAdults, maxChildren: r.maxChildren, maxGuests: r.maxGuests, features: r.features };
       if (r.id && existing.some((e) => e.id === r.id)) { await tx.update(roomTypes).set(vals).where(eq(roomTypes.id, r.id)); continue; }
       const base = slugify(r.name); let slug = base, n = 1;
       while (taken.has(slug)) slug = `${base}-${++n}`;

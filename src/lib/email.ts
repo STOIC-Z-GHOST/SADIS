@@ -2,7 +2,7 @@ import { kindOf } from "./rates";
 import { extrasText, receiptRows } from "./perks";
 import { eq } from "drizzle-orm";
 import { db } from "@/db";
-import { bookings, roomTypes } from "@/db/schema";
+import { bookings, foodOrders, roomTypes } from "@/db/schema";
 import { renderConfirmation, esc } from "./email-template";
 import { etb, stay } from "./fmt";
 
@@ -54,6 +54,17 @@ export async function notifyStaff(id: string, headline: string) {
   } catch (e) { console.error(e); }
 }
 
+// Staff note about a food order (needs STAFF_NOTIFY_EMAIL). The key stops retries sending it twice.
+export async function notifyOrder(txRef: string, headline: string) {
+  try {
+    const to = (process.env.STAFF_NOTIFY_EMAIL ?? "").split(",").map((s) => s.trim()).filter(Boolean);
+    const [o] = to.length ? await db.select().from(foodOrders).where(eq(foodOrders.txRef, txRef)) : [];
+    if (!o) return;
+    const lines = [headline, `Room (typed by guest): ${o.room}`, `Booking: ${o.ref}`, `Deliver: ${o.deliverAt.replace("T", " ")}${o.asap ? " (as soon as possible)" : ""}`, o.items.map((i) => `${i.qty} × ${i.name}`).join(", "), `Total: ${o.total ? etb(o.total) : "Included"}`, `Payment reference: ${o.txRef}`, `Open the orders: ${process.env.SITE_URL}/admin/orders`];
+    await send({ to, subject: `${headline} · room ${o.room}`, text: lines.join("\n"), html: `<div style="font-family:Arial,sans-serif;font-size:15px;line-height:1.6">${lines.map(esc).join("<br>")}</div>`, key: `${o.txRef}-${headline.length}` });
+  } catch (e) { console.error(e); }
+}
+
 export async function sendPerkCode(to: string, code: string) {
   const text = `Your Sadis code is ${code}. It lasts 10 minutes. If you did not ask for it, you can ignore this email.`;
   const sent = await send({ to, subject: "Your Sadis code", text, html: `<p style="font-family:Arial,sans-serif;font-size:16px">${esc(text)}</p>`, key: `perk-${to}-${Date.now()}` });
@@ -69,7 +80,7 @@ export async function sendOffer(to: string, room: string, link: string, ref: str
 
 export async function sendUnavailable(to: string, m: { name: string; room: string; dates: string; ref: string; link: string }) {
   const lead = `We are very sorry: your ${m.room} for ${m.dates} is no longer available. This is our fault, not yours.`;
-  const rule = `Choose another room at 15% off its price, paying or receiving only the difference, or take a full refund whatever rate you booked. Please reply within 48 hours. Booking ${m.ref}.`;
+  const rule = `Choose another room at 15% off its price, paying or receiving only the difference, or take a full refund whatever rate you booked. Your link lasts 7 days. Booking ${m.ref}.`;
   const button = (href: string, label: string, dark: boolean) => `<a href="${esc(href)}" style="display:inline-block;margin:0 8px 8px 0;padding:12px 20px;border-radius:8px;border:1px solid #1C1B18;text-decoration:none;${dark ? "background:#1C1B18;color:#fff" : "color:#1C1B18"}">${label}</a>`;
   const sent = await send({
     to, subject: `About your booking ${m.ref} · Sadis`, key: `unavailable-${m.ref}-${Date.now()}`,

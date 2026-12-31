@@ -90,7 +90,7 @@ function Book() {
             {room && <div><div className="w">YOUR ROOM</div><h2>{room.name}</h2><Link href="/book" className="note">See all rooms</Link></div>}
             {from && to ? <h2>{stay(from, to)} · {nights} {nights === 1 ? "night" : "nights"}</h2>
               : <p className="note" style={{ margin: 0 }}>{from ? "Now pick your check-out date." : "Pick your check-in date."}</p>}
-            <Party max={8} adults={adults} ages={ages} setAdults={setAdults} setAges={setAges} />
+            <Party groupHref={`/group?in=${from ?? ""}&out=${to ?? ""}&adults=${adults}&ages=${ages.join(",")}`} max={8} adults={adults} ages={ages} setAdults={setAdults} setAges={setAges} />
             {avail?.total !== undefined && <div className="sum"><div className="row"><span>Room total</span><span>{etb(avail.total)}</span></div><div className="note">Taxes &amp; fees are added at checkout.</div></div>}
             {avail?.any && !room && <div className="sum"><div className="row"><span>Rooms from</span><span>{etb(avail.from)} / night</span></div><div className="note">Taxes &amp; fees are added at checkout.</div></div>}
             {avail && !avail.any && <div className="err" role="alert">Sorry, nothing is available for those dates. Try different dates.</div>}

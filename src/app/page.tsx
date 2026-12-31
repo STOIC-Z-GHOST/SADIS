@@ -38,11 +38,11 @@ export default async function Home() {
           <Image src="/photos/arrival-lobby.webp" alt="Marble entrance hall with a revolving door and front desk" fill sizes="(max-width: 1200px) 100vw, 1150px" />
           <div className="glass">
             <h2 id="arrive-title">Arrival and offers</h2>
-            <p>Our front desk is open 24 hours. Check in from 2:00 PM, check out by 12:00 noon.</p>
+            <p>Front desk open 24 hours.<br />Check in from 2:00 PM, out by noon.</p>
             <div className="deals">
               {offers.map((o) => <div key={o.id}><h3>{o.title}</h3><p>{describe(o)}</p></div>)}
               <div><h3>Weekend brunch</h3><p>Brunch until 2 PM and Sunday checkout at 3 PM, subject to availability.</p></div>
-              <div><h3>Returning guests</h3><p>After three stays, every fifth night is free.</p></div>
+              <div><h3>Returning guests</h3><p>After three stays, every fifth night is free. Claim it at checkout with your email.</p></div>
             </div>
             <p className="small">Discounts are applied automatically at checkout.</p>
           </div>

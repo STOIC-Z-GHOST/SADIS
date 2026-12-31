@@ -174,8 +174,10 @@ h1,h2,h3,.cond h3{color:var(--ink)}
 .quick{display:grid;grid-template-columns:1fr 1fr auto;align-items:stretch;width:660px}.quick .go{display:flex}.quick .go .btn{height:100%;min-width:140px;margin:0}.quick .err{grid-column:1/-1}
 .pickfield{min-width:0}
 .glass{background:none;backdrop-filter:none;-webkit-backdrop-filter:none;z-index:1}
-@media(min-width:761px){.arrive::after{content:"";position:absolute;inset:0;border-radius:16px;pointer-events:none;background:#1c1b1899;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);
--webkit-mask-image:radial-gradient(ellipse 45% 42% at 50% 84%,#000 62%,rgba(0,0,0,.72) 74%,rgba(0,0,0,.34) 87%,transparent 100%);mask-image:radial-gradient(ellipse 45% 42% at 50% 84%,#000 62%,rgba(0,0,0,.72) 74%,rgba(0,0,0,.34) 87%,transparent 100%)}}
+/* desktop offers photo: a soft tint and light blur that fade out with no edge */
+@media(min-width:761px){.arrive::after{content:"";position:absolute;inset:0;border-radius:16px;pointer-events:none;background:#1c1b18b8;-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px);
+-webkit-mask-image:radial-gradient(ellipse 68% 58% at 50% 74%,#000 55%,rgba(0,0,0,.75) 70%,rgba(0,0,0,.35) 85%,transparent 100%);mask-image:radial-gradient(ellipse 68% 58% at 50% 74%,#000 55%,rgba(0,0,0,.75) 70%,rgba(0,0,0,.35) 85%,transparent 100%)}
+.arrive .glass>h2,.arrive .glass>p{text-shadow:0 2px 12px rgba(0,0,0,.6)}}
 @media(max-width:760px){
 .arrive{padding:22px 14px;min-height:460px;justify-content:center;background:var(--ink)}.arrive>img{position:absolute!important;height:100%!important}
 .arrive::after{content:"";position:absolute;inset:0;border-radius:16px;pointer-events:none;background:linear-gradient(#1c1b1866,#1c1b1899 45%,#1c1b18cc);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px)}
@@ -192,5 +194,4 @@ h1,h2,h3,summary,.price,.tile div:last-child{font-weight:500}
 .lead{overflow:visible;z-index:3}.lead>img,.lead::after{border-radius:16px}.lead::after{pointer-events:none}.lead>div{width:100%}.lead .quick{text-shadow:none;margin-top:4px}
 .arrive .glass{max-width:1040px}.arrive .glass>p{margin:6px 0 16px}.arrive .glass .small{margin:12px 0 0;font-size:13px}
 .deals{display:flex;flex-wrap:wrap;justify-content:center;gap:10px}.deals>div{flex:1 1 180px;max-width:240px;background:#fffffff0;color:var(--ink);border-radius:12px;padding:14px;text-shadow:none}.deals h3{margin:0 0 4px;font-size:18px}.deals p{margin:0;font-size:13px;line-height:1.5}
-@media(min-width:761px){.arrive::after{-webkit-mask-image:radial-gradient(ellipse 66% 64% at 50% 76%,#000 62%,rgba(0,0,0,.72) 74%,rgba(0,0,0,.34) 87%,transparent 100%);mask-image:radial-gradient(ellipse 66% 64% at 50% 76%,#000 62%,rgba(0,0,0,.72) 74%,rgba(0,0,0,.34) 87%,transparent 100%)}}
 @media(max-width:760px){.lead{min-height:0;padding:0}.lead>div{padding:28px 14px}.deals>div{max-width:none;flex-basis:100%}}

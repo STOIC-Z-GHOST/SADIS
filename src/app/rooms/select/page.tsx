@@ -4,11 +4,9 @@ import { useRouter, useSearchParams } from "next/navigation";
 import Header from "@/components/Header";
 import { etb, stay } from "@/lib/fmt";
 import { before } from "@/lib/rates";
-import { agesFrom } from "@/lib/perks";
-import { whyNot } from "@/lib/room-info";
 import { PHOTOS } from "@/lib/photos";
 
-type R = { open: boolean; maxGuests: number; photo: string | null; totalNoBf: number; totalBf: number; offers: string[]; bfOffers: string[]; freeBfGuests: number; tooSmall: boolean; slug: string; name: string; blurb: string; bedChoice: boolean; breakfastRate: number; nights: number; roomsTotal: number; avgRate: number; available: boolean };
+type R = { open: boolean; why: string; photo: string | null; totalNoBf: number; totalBf: number; offers: string[]; bfOffers: string[]; freeBfGuests: number; tooSmall: boolean; slug: string; name: string; blurb: string; bedChoice: boolean; breakfastRate: number; nights: number; roomsTotal: number; avgRate: number; available: boolean };
 type Pair = { a: string; b: string; perNight: number; total: number };
 type Opt = { bed: "king" | "twin"; bf: boolean };
 
@@ -73,7 +71,7 @@ function Select() {
                   </div>
                   <div className="note good">Breakfast included</div>
                   <div className="row" style={{ alignItems: "flex-end", marginTop: "auto" }}>
-                    <div><div className="w">{r.available ? "FROM" : r.tooSmall ? `${whyNot(r.slug, guests - agesFrom(ages).length, agesFrom(ages).length)}. CHOOSE A LARGER SUITE OR 2 ROOMS` : "SOLD OUT FOR THESE DATES"}</div>{r.available && <div style={{ font: "500 20px var(--font-boska),serif", color: "inherit" }}>{r.avgRate.toLocaleString("en-US")} <span className="note">ETB / night</span></div>}</div>
+                    <div><div className="w">{r.available ? "FROM" : r.tooSmall ? `${r.why}. CHOOSE A LARGER SUITE OR 2 ROOMS` : "SOLD OUT FOR THESE DATES"}</div>{r.available && <div style={{ font: "500 20px var(--font-boska),serif", color: "inherit" }}>{r.avgRate.toLocaleString("en-US")} <span className="note">ETB / night</span></div>}</div>
                     {!r.open && !r.tooSmall && from && Date.now() < before(from, 2)
                       ? <button className="pick" onClick={() => { setWaitFor(r.slug); setSel(undefined); }}>{waitFor === r.slug ? "Waiting ✓" : "Join waitlist"}</button>
                       : <button className="pick" disabled={!r.available} onClick={() => setSel(r.slug)}>{on ? "Selected ✓" : "Select"}</button>}

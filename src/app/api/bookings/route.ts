@@ -1,4 +1,4 @@
-import { fits, split } from "@/lib/room-info";
+import { fits, infoOf, splitRooms } from "@/lib/room-info";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { randomInt, randomUUID } from "crypto";
@@ -16,7 +16,7 @@ import { initialize } from "@/lib/chapa";
 const date = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
 const Body = z.object({
   agree: z.literal(true), plan: z.enum(["flex", "nonref"]).optional(), wait: z.string().max(40).optional(), perks: z.string().max(400).optional(), crib: z.boolean().optional(),
-  room: z.string(), room2: z.string().optional(), connecting: z.boolean().optional(), checkIn: date, checkOut: date, guests: z.number().int().min(1).max(8), bed: z.enum(["king", "twin"]).optional(), childAges: z.array(z.number().int().min(0).max(11)).max(5).default([]),
+  room: z.string(), room2: z.string().optional(), room3: z.string().optional(), connecting: z.boolean().optional(), checkIn: date, checkOut: date, guests: z.number().int().min(1).max(36), bed: z.enum(["king", "twin"]).optional(), childAges: z.array(z.number().int().min(0).max(11)).max(12).default([]),
   meals: z.boolean().optional(), inRoomBreakfast: z.boolean().optional(), airport: z.boolean().optional(), chauffeurDays: z.number().int().min(0).max(60).optional(),
   flight: z.string().max(20).optional(), arrival: z.string().max(30).optional(),
   firstName: z.string().trim().min(1).max(60), lastName: z.string().trim().min(1).max(60),
@@ -35,9 +35,7 @@ export async function POST(req: Request) {
   if (adults < 1) return NextResponse.json({ error: "Each room needs at least one adult" }, { status: 400 });
 
   // Price is always computed here from the database; the browser never sends an amount.
-  const slugs = b.room2 ? [b.room, b.room2] : [b.room];
-  const parts = b.room2 ? split(b.room, b.room2, adults, b.childAges) : fits(b.room, adults, b.childAges.length) ? [{ adults, ages: b.childAges }] : null;
-  if (!parts) return NextResponse.json({ error: "Your group does not fit this choice. Pick a larger suite or two rooms." }, { status: 400 });
+  const slugs = [b.room, b.room2, b.room2 ? b.room3 : undefined].filter((s): s is string => !!s);
 
   let elite = false;
   if (b.perks) {
@@ -51,6 +49,8 @@ export async function POST(req: Request) {
     const types = slugs.map((s) => found.find((t) => t.slug === s && t.active));
     if (types.some((t) => !t)) return { error: "Unknown room", status: 404 as const };
     const rts = types.map((t) => t!);
+    const parts = splitRooms(rts.map(infoOf), adults, b.childAges);
+    if (!parts) return { error: "Your group does not fit this choice. Pick a larger suite or two rooms.", status: 400 as const };
     // Lock in id order so two group bookings can never deadlock each other.
     for (const id of [...new Set(rts.map((t) => t.id))].sort((a, z) => a - z)) await tx.execute(sql`select pg_advisory_xact_lock(${id})`);
     for (const rt of rts)
@@ -62,7 +62,7 @@ export async function POST(req: Request) {
     let wanted: typeof rts[number] | undefined;
     if (b.wait) {
       [wanted] = await tx.select().from(roomTypes).where(eq(roomTypes.slug, b.wait));
-      if (!wanted?.active || b.room2 || !fits(wanted.slug, adults, b.childAges.length) || Date.now() > before(b.checkIn, 2) || (await maxBooked(tx, wanted.id, b.checkIn, b.checkOut)) < wanted.units)
+      if (!wanted?.active || b.room2 || !fits(infoOf(wanted), adults, b.childAges) || Date.now() > before(b.checkIn, 2) || (await maxBooked(tx, wanted.id, b.checkIn, b.checkOut)) < wanted.units)
         return { error: "The waitlist is not available for that room. Choose your room again.", status: 409 as const };
     }
     const price = async (nonref: boolean) => Promise.all(rts.map(async (rt, i) => quote(b.checkIn, b.checkOut, rt.baseRate, await loadSeasonRates(tx, rt.id), rate, { guests: parts[i].adults + parts[i].ages.length, breakfastRate: 0 }, { today: todayInAddis(), offers, elite, nonref })));
@@ -78,10 +78,10 @@ export async function POST(req: Request) {
     const rows = await tx.insert(bookings).values(rts.map((rt, i) => {
       const sub = prices[i].subtotal + x.rooms[i].total;
       return {
-        ref: refs[i], txRef: i ? `${txRef}-b` : txRef, groupRef: rts.length > 1 ? refs[0] : null, roomTypeId: rt.id, checkIn: b.checkIn, checkOut: b.checkOut,
+        ref: refs[i], txRef: i ? `${txRef}-${"bc"[i - 1]}` : txRef, groupRef: rts.length > 1 ? refs[0] : null, roomTypeId: rt.id, checkIn: b.checkIn, checkOut: b.checkOut,
         guests: parts[i].adults + parts[i].ages.length, firstName: b.firstName, lastName: b.lastName, email: b.email, phone: b.phone, notes: b.notes,
         total: sub + Math.round(sub * prices[i].taxRate),
-        extras: { policy: { plan: prices[i].nonref ? "nonref" as const : "flex" as const, holiday: prices[i].holiday, firstNight: Math.round(prices[i].lines[0].rate * (1 - (prices[i].rooms - prices[i].subtotal) / prices[i].rooms) * (1 + prices[i].taxRate)), bookedAt: new Date().toISOString() }, choices: { meals: b.meals, inRoomBreakfast: b.inRoomBreakfast, airport: b.airport, chauffeurDays: b.chauffeurDays, elite }, price: { nights: prices[i].nights, rooms: prices[i].rooms, discount: prices[i].rooms - prices[i].subtotal, tax: Math.round(sub * prices[i].taxRate) }, childAges: parts[i].ages, perks: x.rooms[i].perks, included: x.rooms[i].included, lines: x.rooms[i].lines, ...(i === 0 && x.airport ? { flight: b.flight, arrival: b.arrival } : {}), ...(i === 0 && b.crib && b.childAges.includes(0) ? { crib: true } : {}), ...(rts.length > 1 ? { partner: refs[1 - i], connecting: b.connecting } : {}) },
+        extras: { policy: { plan: prices[i].nonref ? "nonref" as const : "flex" as const, holiday: prices[i].holiday, firstNight: Math.round(prices[i].lines[0].rate * (1 - (prices[i].rooms - prices[i].subtotal) / prices[i].rooms) * (1 + prices[i].taxRate)), bookedAt: new Date().toISOString() }, choices: { meals: b.meals, inRoomBreakfast: b.inRoomBreakfast, airport: b.airport, chauffeurDays: b.chauffeurDays, elite }, price: { nights: prices[i].nights, rooms: prices[i].rooms, discount: prices[i].rooms - prices[i].subtotal, tax: Math.round(sub * prices[i].taxRate) }, childAges: parts[i].ages, perks: x.rooms[i].perks, included: x.rooms[i].included, lines: x.rooms[i].lines, ...(i === 0 && x.airport ? { flight: b.flight, arrival: b.arrival } : {}), ...(i === 0 && b.crib && b.childAges.some((n) => n < 2) ? { crib: true } : {}), ...(rts.length > 1 ? { partner: refs.filter((_, j) => j !== i).join(", "), connecting: b.connecting } : {}) },
         offers: prices[i].applied.length ? prices[i].applied.map((a) => a.title).join(", ") : null, bedType: rt.bedChoice ? (b.bed ?? "king") : null, breakfast: true, holdExpiresAt: new Date(Date.now() + HOLD_MINUTES * 60_000),
       };
     })).returning();
@@ -91,7 +91,7 @@ export async function POST(req: Request) {
   if ("error" in result) return NextResponse.json({ error: result.error }, { status: result.status });
 
   const rows = result.rows;
-  const row = rows.find((x) => !x.txRef.endsWith("-b"))!;
+  const row = rows.find((x) => x.ref === x.groupRef) ?? rows[0];
   const amount = rows.reduce((t, x) => t + x.total, 0);
   try {
     const checkoutUrl = await initialize({ amount, email: row.email, firstName: row.firstName, lastName: row.lastName, phone: row.phone ?? undefined, txRef: row.txRef, ref: row.ref });

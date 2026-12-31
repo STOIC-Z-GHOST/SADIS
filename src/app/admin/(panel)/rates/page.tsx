@@ -1,10 +1,29 @@
 "use client";
 import { useEffect, useState } from "react";
+import { limitText } from "@/lib/room-info";
 import { TIERS, type Tier } from "@/lib/tier";
 
-type Room = { tier: Tier; id?: number; name: string; blurb: string; bedChoice: boolean; photo: string; active: boolean; units: number; baseRate: number; breakfastRate: number };
+type Room = { tier: Tier; id?: number; name: string; blurb: string; bedChoice: boolean; photo: string; active: boolean; units: number; baseRate: number; breakfastRate: number; size: number; maxAdults: number; maxChildren: number; maxGuests: number; features: string[] };
 type Season = { id?: number; name: string; startsOn: string; endsOn: string; rates: Record<string, number> };
-const NEW_ROOM: Room = { tier: "standard", name: "", blurb: "", bedChoice: false, photo: "", active: true, units: 1, baseRate: 0, breakfastRate: 0 };
+const NEW_ROOM: Room = { tier: "standard", name: "", blurb: "", bedChoice: false, photo: "", active: true, units: 1, baseRate: 0, breakfastRate: 0, size: 0, maxAdults: 2, maxChildren: 1, maxGuests: 2, features: ["Free Wi-Fi", "Smart TV", "Safe", "Walk-in shower"] };
+
+function Features({ list, set }: { list: string[]; set: (l: string[]) => void }) {
+  const [text, setText] = useState("");
+  const add = () => { const t = text.trim(); if (t && !list.includes(t)) set([...list, t]); setText(""); };
+  return (
+    <>
+      <b>Features</b>
+      <div className="row" style={{ flexWrap: "wrap", justifyContent: "flex-start", gap: 8 }}>
+        {list.map((f) => <button type="button" className="mini" key={f} aria-label={`Remove ${f}`} onClick={() => set(list.filter((x) => x !== f))}>{f} ×</button>)}
+      </div>
+      <div className="row" style={{ flexWrap: "wrap", justifyContent: "flex-start", alignItems: "flex-end", gap: 12 }}>
+        <label className="fld" style={{ flex: "none", width: 280 }}>Add a feature<input value={text} maxLength={40} placeholder="e.g. Balcony" onChange={(e) => setText(e.target.value)} onKeyDown={(e) => e.key === "Enter" && add()} /></label>
+        <button type="button" className="mini go" onClick={add}>Add</button>
+      </div>
+      <div className="note">The comparison table looks for “Bathtub” and “Kitchenette” spelled exactly like that.</div>
+    </>
+  );
+}
 
 export default function Rates() {
   const [rooms, setRooms] = useState<Room[]>([]);
@@ -53,6 +72,14 @@ export default function Rates() {
               <label className="fld" style={{ flex: "none" }}>Rooms<input className="num" type="number" min={0} value={r.units} onChange={(e) => setRoom(i, { units: num(e.target.value) })} /></label>
               <label className="fld" style={{ flex: "none" }}>Low-season rate (ETB / night)<input className="num" type="number" min={1} value={r.baseRate || ""} onChange={(e) => setRoom(i, { baseRate: num(e.target.value) })} /></label>
             </div>
+            <b>Size and guest limits</b>
+            <div className="row" style={{ flexWrap: "wrap", justifyContent: "flex-start", gap: 16 }}>
+              {([["size", "Size (m²)"], ["maxAdults", "Max adults"], ["maxChildren", "Max children"], ["maxGuests", "Max guests"]] as const).map(([k, label]) => (
+                <label className="fld" style={{ flex: "none" }} key={k}>{label}<input className="num" type="number" min={0} value={r[k]} onChange={(e) => setRoom(i, { [k]: num(e.target.value) })} /></label>
+              ))}
+            </div>
+            <div className="note">Guests will see: {r.size > 0 && `${r.size} m² · `}{limitText({ size: r.size, maxAdults: r.maxAdults, maxChildren: r.maxChildren, max: r.maxGuests, features: r.features })}</div>
+            <Features list={r.features} set={(features) => setRoom(i, { features })} />
           </div>
         ))}
       </section>

@@ -1,7 +1,7 @@
-type Props = { max: number; adults: number; ages: number[]; setAdults: (n: number) => void; setAges: (a: number[]) => void };
+type Props = { maxKids?: number; groupHref?: string; max: number; adults: number; ages: number[]; setAdults: (n: number) => void; setAges: (a: number[]) => void };
 const label = (a: number) => (a < 0 ? "Age" : a === 0 ? "0–12 mo" : a === 1 ? "1 yr" : `${a} yrs`); // -1 means not chosen yet
 
-export default function Party({ max, adults, ages, setAdults, setAges }: Props) {
+export default function Party({ maxKids = 5, groupHref, max, adults, ages, setAdults, setAges }: Props) {
   const step = (name: string, hint: string, n: number, min: number, top: number, set: (n: number) => void) => (
     <div className="row party">
       <span>{name}<br /><span className="note">{hint}</span></span>
@@ -15,7 +15,7 @@ export default function Party({ max, adults, ages, setAdults, setAges }: Props) 
   return (
     <>
       {step("Adults", "12 and over", adults, 1, max - ages.length, setAdults)}
-      {step("Children", "Under 12", ages.length, 0, Math.min(5, max - adults), (n) => setAges(n > ages.length ? [...ages, -1] : ages.slice(0, n)))}
+      {step("Children", "Under 12", ages.length, 0, Math.min(maxKids, max - adults), (n) => setAges(n > ages.length ? [...ages, -1] : ages.slice(0, n)))}
       {ages.length > 0 && <div className="kidgrid">
         {ages.map((a, i) => (
           <div className="kid" key={i}>
@@ -35,7 +35,7 @@ export default function Party({ max, adults, ages, setAdults, setAges }: Props) 
         ))}
       </div>}
       {ages.includes(-1) && <div className="err">Choose each child’s age to continue.</div>}
-      {adults + ages.length > 4 && <div className="note">Larger groups can choose a top suite or two rooms on the next step.</div>}
+      {groupHref && (adults + ages.length >= max || ages.length >= maxKids) && <div role="status">Limit reached. <a href={groupHref} style={{ color: "var(--terra)", textDecoration: "underline" }}>Book as a group →</a></div>}
     </>
   );
 }

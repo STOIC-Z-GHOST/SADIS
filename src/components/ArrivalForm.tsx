@@ -98,7 +98,7 @@ export default function ArrivalForm() {
       </div>}
 
       {open === "guests" && <div className="pop" ref={pop} role="group" aria-label="Choose guests">
-        <Party max={8} adults={adults} ages={ages} setAdults={setAdults} setAges={setAges} />
+        <Party groupHref={`/group?in=${from ?? ""}&out=${to ?? ""}&adults=${adults}&ages=${ages.join(",")}`} max={8} adults={adults} ages={ages} setAdults={setAdults} setAges={setAges} />
         <button type="button" className="btn" onClick={() => setOpen(undefined)}>Done</button>
       </div>}
     </div>

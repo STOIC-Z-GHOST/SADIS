@@ -2,6 +2,7 @@ import { and, eq, inArray, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { foodOrders } from "@/db/schema";
 import { verify } from "./chapa";
+import { notifyOrder } from "./email";
 import { perksOf } from "./booking-perks";
 import { MENU, type Cover } from "./menu";
 import type { Stay } from "./stay";
@@ -46,6 +47,8 @@ export async function settleOrder(txRef: string) {
   const [o] = await db.select().from(foodOrders).where(eq(foodOrders.txRef, txRef));
   if (!o || o.status !== "unpaid") return;
   const v = await verify(txRef);
-  if (v.status === "success" && v.currency === "ETB" && v.amount === o.total)
-    await db.update(foodOrders).set({ status: "new" }).where(and(eq(foodOrders.id, o.id), eq(foodOrders.status, "unpaid")));
+  if (v.status !== "success") return;
+  if (v.currency !== "ETB" || v.amount !== o.total) return notifyOrder(txRef, "Food payment needs review (wrong amount)");
+  const paid = await db.update(foodOrders).set({ status: "new" }).where(and(eq(foodOrders.id, o.id), eq(foodOrders.status, "unpaid"))).returning();
+  if (paid.length) await notifyOrder(txRef, "New food order");
 }
