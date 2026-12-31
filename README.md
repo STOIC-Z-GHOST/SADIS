@@ -15,7 +15,7 @@ Rule: the server computes every price and always re-verifies with Chapa before m
 
 ## Updating an existing database (v13)
 This version adds room names/descriptions/photos and an on/off switch to the database, plus an offers table. After deploying:
-1. `npm run db:push` (adds the new columns and table; it does not touch your bookings).
+1. `npm run db:push`  (adds the new columns and table; it does not touch your bookings).
 2. `npm run db:seed:demo` adds the three default offers if there are none yet. Or add your own in the dashboard under **Offers**.
 3. Staff dashboard: **Rates & rooms** now edits names, descriptions, bed choice, photo link, visibility, and lets you add rooms or suites. **Offers** edits the offers, their numbers and wording.
 4. Set `NEXT_PUBLIC_DEMO=1` to show the "Demo site for a fictional hotel" bar. Leave it empty on a real hotel site.
