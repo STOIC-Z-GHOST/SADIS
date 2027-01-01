@@ -24,7 +24,7 @@ export default async function Home() {
       <Header />
       <main>
         <section className="lead" aria-label="Find a room">
-          <Image src="/photos/hero-lounge.webp" alt="Hotel lounge with marble floor and warm wall lamps" fill sizes="(max-width: 1200px) 100vw, 1150px" priority />
+          <Image src="/photos/hero-lounge.webp" alt="Lounge with a fire table under a curved wooden ceiling" fill sizes="(max-width: 1200px) 100vw, 1150px" priority />
           <div>
             <h1>A quiet place to <em>stay.</em></h1>
             <p>Rooms and suites designed for rest. Choose your dates and book in minutes.</p>
@@ -36,7 +36,7 @@ export default async function Home() {
           <p>Warm Ethiopian hospitality, calm rooms and unhurried mornings.</p>
         </div>
         <section className="arrive" id="offers" aria-labelledby="arrive-title">
-          <Image src="/photos/arrival-lobby.webp" alt="Marble entrance hall with a revolving door and front desk" fill sizes="(max-width: 1200px) 100vw, 1150px" />
+          <Image src="/photos/arrival-lobby.webp" alt="Lobby with lifts, wood panelling and a curved counter" fill sizes="(max-width: 1200px) 100vw, 1150px" />
           <div className="glass">
             <h2 id="arrive-title">Arrival and offers</h2>
             <p>Front desk open 24 hours.<br />Check in from 2:00 PM, out by noon.</p>
@@ -66,7 +66,7 @@ export default async function Home() {
         <section className="pad wrap" id="amenities">
           <h2 className="center">At the hotel</h2>
           <div className="grid4 amen">{AMENITIES.map(([t, d]) => <div className="card" key={t}><h3>{t}</h3><p>{d}</p></div>)}</div>
-          <img className="band" src="/photos/fitness.webp" alt="Fitness room with treadmills" loading="lazy" />
+          <img className="band" src="/photos/fitness.webp" alt="Fitness room with treadmills and weight machines" loading="lazy" />
         </section>
         <section className="pad wrap two" id="location">
           <div>

@@ -8,12 +8,12 @@ export const metadata = { title: "Gallery · Sadis" };
 // Built from the photos already used on the site, so there is one place to replace them.
 const rooms = [...new Map(Object.values(GALLERY).flat().map((p) => [p.src, p])).values()];
 const hotel = [
-  { src: "/photos/hero-lounge.webp", alt: "Hotel lounge with marble floor and warm wall lamps" },
-  { src: "/photos/arrival-lobby.webp", alt: "Marble entrance hall with a revolving door" },
+  { src: "/photos/hero-lounge.webp", alt: "Lounge with a fire table under a curved wooden ceiling" },
+  { src: "/photos/arrival-lobby.webp", alt: "Lobby with lifts, wood panelling and a curved counter" },
   { src: "/photos/lobby-black-gold.webp", alt: "Black and gold lobby with a large plant" },
   PHOTOS.lobby,
   { src: "/photos/hotel-exterior.webp", alt: "Hotel windows lit at dusk" },
-  { src: "/photos/fitness.webp", alt: "Fitness room with treadmills" },
+  { src: "/photos/fitness.webp", alt: "Fitness room with treadmills and weight machines" },
   { src: "/photos/towels.webp", alt: "Folded towels" },
 ];
 const GROUPS = [

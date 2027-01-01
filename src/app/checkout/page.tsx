@@ -111,7 +111,7 @@ function Checkout() {
               <h2>Your rate</h2>
               {!onlyNonref && <label className="ck"><input type="radio" name="plan" checked={plan === "flex"} onChange={() => setPlan("flex")} /><span><b>{noRefund ? (quote.holiday ? "Holiday rate" : "Standard rate") : quote.holiday ? "Flexible, holiday rule" : "Flexible"}</b><br />{noRefund ? <span className="note">No refund: check-in is less than {noRefund} away.</span> : !quote.holiday && <span className="note">Free cancellation until 48 hours before check-in, then the first night is charged.</span>}</span></label>}
               {quote.holiday && !noRefund && <HolidayTerms from={from} />}
-              {!wait && quote.nonrefSaving > 0 && <label className="ck"><input type="radio" name="plan" checked={plan === "nonref"} onChange={() => setPlan("nonref")} /><span><b>Non-refundable, save {etb(quote.nonrefSaving)} more</b><br /><span className="note">No refund if you cancel or do not arrive.</span></span></label>}
+              {!wait && quote.nonrefSaving > 0 && <label className="ck"><input type="radio" name="plan" checked={plan === "nonref"} onChange={() => setPlan("nonref")} /><span><b>{onlyNonref ? "Non-refundable rate" : `Non-refundable, save ${etb(quote.nonrefSaving)} more`}</b><br /><span className="note">No refund if you cancel or do not arrive.</span></span></label>}
             </section>}
             <PerksBox unlocked={!!perks} onUnlock={(email, token) => setPerks({ email, token })} />
             {x && quote && (<>

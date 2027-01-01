@@ -23,7 +23,7 @@ export const GALLERY: Record<string, { src: string; alt: string }[]> = {
   "diplomatic-suite": [PHOTOS["diplomatic-suite"], p("diplomatic-suite-dining", "Dining table set for ten"), p("diplomatic-suite-meeting", "Meeting table with chairs"), p("diplomatic-suite-bed", "Diplomatic Suite bedroom"), marble],
   "presidential-suite": [PHOTOS["presidential-suite"], p("presidential-suite-lounge", "Lounge with a long sofa and city view"), p("presidential-suite-sitting", "Sitting room with teal sofas"), marble],
 };
-export const DINING = [p("dining-restaurant", "Restaurant with set tables"), p("dining-coffee-ceremony", "Coffee being poured at a coffee ceremony"), p("dining-table", "Sunlit dining table"), p("dining-lounge-bar", "Lounge and bar")];
+export const DINING = [p("dining-restaurant", "Dining area with round tables around an indoor tree"), p("dining-coffee-ceremony", "Coffee being poured at a coffee ceremony"), p("dining-table", "Sunlit dining table"), p("dining-lounge-bar", "Lounge and bar")];
 
 // Gallery for any room: known rooms use the bundled photos; a cover photo set in the dashboard replaces the first one.
 export function galleryFor(slug: string, name: string, photo?: string | null) {
