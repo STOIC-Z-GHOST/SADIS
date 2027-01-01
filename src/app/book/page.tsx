@@ -25,6 +25,7 @@ function Book() {
   const [ages, setAges] = useState<number[]>([]);
   const guests = adults + ages.length;
   const [avail, setAvail] = useState<Avail>();
+  const [combo, setCombo] = useState<boolean>(); // does any room or combination hold this party?
 
   useEffect(() => {
     let live = true;
@@ -43,6 +44,14 @@ function Book() {
     });
     return () => { live = false; };
   }, [from, to, slug]);
+
+  useEffect(() => {
+    setCombo(undefined);
+    if (!from || !to || slug || ages.includes(-1)) return;
+    let live = true;
+    fetch(`/api/group?in=${from}&out=${to}&adults=${adults}&ages=${ages.join(",")}`).then((r) => r.json()).then((j) => { if (live) setCombo(!!j.options?.length); }).catch(() => {});
+    return () => { live = false; };
+  }, [from, to, slug, adults, ages]);
 
   const pick = (d: Day) => { if (!from || to || d.date <= from) { setFrom(d.date); setTo(undefined); } else setTo(d.date); };
   const choosingEnd = !!from && !to;
@@ -74,7 +83,7 @@ function Book() {
                 return (
                   <button key={d.date} className={cls} disabled={disabled} onClick={() => pick(d)} style={i === 0 ? { gridColumnStart: lead + 1 } : undefined}
                     aria-label={`${d.date}, ${d.soldOut ? "fully booked" : (d.kind === "low" ? "available" : "holiday rates") + ", from " + etb(d.rate)}`}>
-                    <span>{+d.date.slice(8)}</span>{!d.past && !d.soldOut && <small>{d.rate.toLocaleString("en-US")}</small>}
+                    <span>{+d.date.slice(8)}</span>{!d.past && !d.soldOut && <small>{+(d.rate / 1000).toFixed(1)}k</small>}
                   </button>
                 );
               })}
@@ -82,7 +91,7 @@ function Book() {
             {loadErr && <div className="err" role="alert">{loadErr}</div>}
             <div style={{ display: "flex", gap: 24, flexWrap: "wrap" }}>
               {[["#fff", "Available"], ["#F3DFA8", "Holiday rates"], ["#ece4d6", "Fully booked"]].map(([c, t]) => <div className="k" key={t}><i style={{ background: c }} />{t}</div>)}
-              <div className="note">Lowest nightly rate, in ETB.</div>
+              <div className="note">Lowest nightly rate in ETB (k = thousand).</div>
             </div>
           </section>
 
@@ -93,8 +102,13 @@ function Book() {
             <Party groupHref={`/group?in=${from ?? ""}&out=${to ?? ""}&adults=${adults}&ages=${ages.join(",")}`} max={8} adults={adults} ages={ages} setAdults={setAdults} setAges={setAges} />
             {avail?.total !== undefined && <div className="sum"><div className="row"><span>Room total</span><span>{etb(avail.total)}</span></div><div className="note">Taxes &amp; fees are added at checkout.</div></div>}
             {avail?.any && !room && <div className="sum"><div className="row"><span>Rooms from</span><span>{etb(avail.from)} / night</span></div><div className="note">Taxes &amp; fees are added at checkout.</div></div>}
-            {avail && !avail.any && <div className="err" role="alert">Sorry, nothing is available for those dates. Try different dates.</div>}
-            <button className={avail?.any ? "btn" : "btn off"} disabled={!avail?.any || ages.includes(-1)} onClick={() => router.push(`/rooms/select?in=${from}&out=${to}&guests=${guests}&ages=${ages.join(",")}${slug && `&room=${slug}`}`)}>{room ? "Continue" : "See rooms"}</button>
+            {combo === false && <div className="err" role="alert">No rooms for {guests} {guests === 1 ? "guest" : "guests"} on these dates. Try other dates or fewer guests.</div>}
+            {slug && avail && !avail.any && <div className="err" role="alert">This room is not available for those dates or guests.</div>}
+            {(() => {
+              const single = !!avail?.any && (!!slug || combo !== false);
+              const group = !slug && !!combo && !!avail && (!avail.any || guests > 8);
+              return <button className={single || group ? "btn" : "btn off"} disabled={!(single || group) || ages.includes(-1)} onClick={() => router.push(group ? `/group?in=${from}&out=${to}&adults=${adults}&ages=${ages.join(",")}` : `/rooms/select?in=${from}&out=${to}&guests=${guests}&ages=${ages.join(",")}${slug && `&room=${slug}`}`)}>{group ? "See room combinations" : room ? "Continue" : "See rooms"}</button>;
+            })()}
           </aside>
         </div>
       </main>

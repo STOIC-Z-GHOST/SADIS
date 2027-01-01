@@ -41,7 +41,7 @@ export default async function Home() {
             <p>Front desk open 24 hours.<br />Check in from 2:00 PM, out by noon.</p>
             <div className="deals">
               {offers.map((o) => <div key={o.id}><h3>{o.title}</h3><p>{describe(o)}</p></div>)}
-              <div><h3>Weekend brunch</h3><p>Brunch until 2 PM and Sunday checkout at 3 PM, subject to availability.</p></div>
+              <div><h3>Weekend brunch</h3><p>Brunch until 2 PM. 3 PM Sunday checkout for suites, 3+ nights and returning guests.</p></div>
               <div><h3>Returning guests</h3><p>After three stays, every fifth night is free. Claim it at checkout with your email.</p></div>
             </div>
             <p className="small">Discounts are applied automatically at checkout.</p>
@@ -64,7 +64,7 @@ export default async function Home() {
         </section>
         <section className="pad wrap" id="amenities">
           <h2 className="center">At the hotel</h2>
-          <div className="grid4">{AMENITIES.map(([t, d]) => <div className="card" key={t}><h3>{t}</h3><p>{d}</p></div>)}</div>
+          <div className="grid4 amen">{AMENITIES.map(([t, d]) => <div className="card" key={t}><h3>{t}</h3><p>{d}</p></div>)}</div>
           <img className="band" src="/photos/fitness.webp" alt="Fitness room with treadmills" loading="lazy" />
         </section>
         <section className="pad wrap two" id="location">

@@ -32,6 +32,13 @@ export default function Table({ rows }: { rows: Row[] }) {
     window.alert(res.ok ? "Apology email sent" : (await res.json().catch(() => ({}))).error ?? "Could not send");
   }
 
+  async function erase(r: Row) {
+    if (!window.confirm(`Delete the personal details of ${r.name} (${r.email}) from all their bookings? This cannot be undone.`)) return;
+    const res = await fetch(`/api/admin/bookings/${r.id}/erase`, { method: "POST" });
+    if (!res.ok) window.alert((await res.json().catch(() => ({}))).error ?? "Could not delete");
+    router.refresh();
+  }
+
   return (
     <>
       <div className="filters">
@@ -57,6 +64,7 @@ export default function Table({ rows }: { rows: Row[] }) {
                   {r.status === "paid" && <button className="mini" onClick={() => unavailable(r)}>Room unavailable</button>}
                   {r.status === "paid" && <button className="mini" onClick={() => resend(r)}>{r.emailed ? "Resend email" : "Send email"}</button>}
                   {["pending", "review", "paid"].includes(r.status) && <button className="mini" onClick={() => act(r, "cancelled")}>Cancel</button>}
+                  {r.name !== "Deleted guest" && <button className="mini" onClick={() => erase(r)}>Delete guest data</button>}
                 </td>
               </tr>
             ))}

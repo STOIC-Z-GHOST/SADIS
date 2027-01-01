@@ -12,6 +12,8 @@ export const conditionsFor = (kind?: keyof typeof CANCEL): [string, string][] =>
 ];
 export const CONDITIONS: [string, string][] = [
   ["Check-in and check-out", "Check in from 2:00 PM. Check out by 12:00 noon."],
+  ["Late checkout on Sunday", "Checkout is 3:00 PM when you leave on a Sunday and you stay in a suite, stay 3 nights or more, or booked as a verified returning guest. It is added to your booking automatically."],
+  ["Weekend brunch", "On Saturday and Sunday the included breakfast is served as brunch until 2:00 PM."],
   ["Children", "Children under the age of 5 eat free, and ages 5–11 pay half price for meal add-ons."],
   ["Payment", "Full payment is taken at booking, through Chapa."],
 ];

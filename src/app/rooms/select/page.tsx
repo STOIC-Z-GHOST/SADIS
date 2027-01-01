@@ -4,6 +4,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import Header from "@/components/Header";
 import { etb, stay } from "@/lib/fmt";
 import { before } from "@/lib/rates";
+import More from "@/components/More";
 import { PHOTOS } from "@/lib/photos";
 
 type R = { open: boolean; why: string; photo: string | null; totalNoBf: number; totalBf: number; offers: string[]; bfOffers: string[]; freeBfGuests: number; tooSmall: boolean; slug: string; name: string; blurb: string; bedChoice: boolean; breakfastRate: number; nights: number; roomsTotal: number; avgRate: number; available: boolean };
@@ -14,6 +15,7 @@ function Select() {
   const router = useRouter();
   const q = useSearchParams();
   const [from, to, guests] = [q.get("in") ?? "", q.get("out") ?? "", Number(q.get("guests")) || 2];
+  useEffect(() => { if (guests > 8) router.replace(`/group?in=${from}&out=${to}&adults=${guests - (q.get("ages")?.split(",").length ?? 0)}&ages=${q.get("ages") ?? ""}`); }, [guests, from, to, q, router]);
   const [rooms, setRooms] = useState<R[]>();
   const [pairs, setPairs] = useState<Pair[]>([]);
   const [waitFor, setWaitFor] = useState<string>();
@@ -52,6 +54,7 @@ function Select() {
         </div>
         <div className="note" style={{ marginTop: 8 }}>Rates are per night. Taxes &amp; fees ({Math.round(taxRate * 100)}%) are added at checkout.</div>
         {err && <div className="err" role="alert" style={{ marginTop: 16 }}>{err}</div>}
+        {rooms && !rooms.some((r) => r.available) && !pairs.length && <div className="jump" role="alert"><b>No rooms for these dates and guests.</b> <a href="/book" style={{ textDecoration: "underline" }}>Change dates</a> or <a href={`/group?in=${from}&out=${to}&adults=${Math.max(1, guests - (ages ? ages.split(",").length : 0))}&ages=${ages}`} style={{ textDecoration: "underline" }}>try a group booking</a>.</div>}
         {!rooms && !err && <p className="note">Loading rooms…</p>}
         {pairs.length > 0 && (guests > 4 || rooms?.some((r) => r.tooSmall)) && <a className="jump" href="#two-rooms">Traveling with a larger group? Jump to 2-room combinations ↓</a>}
         {waitFor && <div className="jump" role="status">Waitlist for {rooms?.find((r) => r.slug === waitFor)?.name}: now pick a backup room to pay for today. <button className="linkbtn" onClick={() => setWaitFor(undefined)}>Remove</button></div>}
@@ -63,7 +66,7 @@ function Select() {
                 <div className="pic">{(r.photo || PHOTOS[r.slug]) && <img src={r.photo ?? PHOTOS[r.slug].src} alt={r.photo ? r.name : PHOTOS[r.slug].alt} loading={i < 2 ? "eager" : "lazy"} />}</div>
                 <div className="rb">
                   <h2 style={{ fontSize: 22 }}>{r.name}</h2>
-                  {r.blurb && <div style={{ fontSize: 14, color: "#4a3b30", lineHeight: 1.4 }}>{r.blurb}</div>}
+                  {r.blurb && <More><div style={{ fontSize: 14, color: "#4a3b30", lineHeight: 1.4 }}>{r.blurb}</div></More>}
                   {r.offers.length > 0 && <div className="note good">Offer applied: {r.offers.join(", ")}</div>}
                   <div className="seg" role="group" aria-label={`Bed type, ${r.name}`}>BED&nbsp;
                     {r.bedChoice ? (["king", "twin"] as const).map((b) => <button key={b} aria-pressed={op.bed === b} onClick={() => set(r.slug, { bed: b })}>{b === "king" ? "King" : "Twin"}</button>)
