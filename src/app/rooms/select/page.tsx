@@ -54,7 +54,7 @@ function Select() {
         </div>
         <div className="note" style={{ marginTop: 8 }}>Rates are per night. Taxes &amp; fees ({Math.round(taxRate * 100)}%) are added at checkout.</div>
         {err && <div className="err" role="alert" style={{ marginTop: 16 }}>{err}</div>}
-        {rooms && !rooms.some((r) => r.available) && !pairs.length && <div className="jump" role="alert"><b>No rooms for these dates and guests.</b> <a href="/book" style={{ textDecoration: "underline" }}>Change dates</a> or <a href={`/group?in=${from}&out=${to}&adults=${Math.max(1, guests - (ages ? ages.split(",").length : 0))}&ages=${ages}`} style={{ textDecoration: "underline" }}>try a group booking</a>.</div>}
+        {rooms && !rooms.some((r) => r.available) && !pairs.length && <div className="jump" role="alert"><b>No rooms for these dates and guests.</b> <a href="/book" className="tl">Change dates</a> or <a href={`/group?in=${from}&out=${to}&adults=${Math.max(1, guests - (ages ? ages.split(",").length : 0))}&ages=${ages}`} className="tl">try a group booking</a>.</div>}
         {!rooms && !err && <p className="note">Loading rooms…</p>}
         {pairs.length > 0 && (guests > 4 || rooms?.some((r) => r.tooSmall)) && <a className="jump" href="#two-rooms">Traveling with a larger group? Jump to 2-room combinations ↓</a>}
         {waitFor && <div className="jump" role="status">Waitlist for {rooms?.find((r) => r.slug === waitFor)?.name}: now pick a backup room to pay for today. <button className="linkbtn" onClick={() => setWaitFor(undefined)}>Remove</button></div>}

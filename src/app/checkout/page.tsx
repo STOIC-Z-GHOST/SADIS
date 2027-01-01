@@ -132,7 +132,7 @@ function Checkout() {
               <h2>Booking conditions</h2>
               <Conditions kind={plan === "nonref" && quote && quote.nonrefSaving > 0 ? "nonref" : quote?.holiday ? "holiday" : "flex"} />
               <label className="ck agree"><input type="checkbox" required checked={agree} onChange={(e) => setAgree(e.target.checked)} /> I agree to the booking conditions</label>
-              <div className="note">How we use your details: <a href="/privacy" target="_blank" rel="noopener" style={{ textDecoration: "underline" }}>privacy policy</a>.</div>
+              <div className="note">How we use your details: <a href="/privacy" target="_blank" rel="noopener" className="tl">privacy policy</a>.</div>
             </section>
             <section className="card">
               <h2>Payment</h2>

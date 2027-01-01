@@ -68,10 +68,10 @@ function Group() {
           <section className="card" style={{ marginTop: 16 }} role="status">
             <b>No rooms found for {adults + ages.length} guests on these dates.</b>
             {s && <button className="btn" onClick={() => { setAdults(s.adults); setAges(s.ages); check(s.adults, s.ages); }}>Show options for {s.adults} {s.adults === 1 ? "adult" : "adults"}{s.ages.length > 0 && `, ${s.ages.length} ${s.ages.length === 1 ? "child" : "children"}`}</button>}
-            <span>Try other dates, or <a href={`mailto:${EMAIL}`} style={{ textDecoration: "underline" }}>email the hotel</a>.</span>
+            <span>Try other dates, or <a href={`mailto:${EMAIL}`} className="tl">email the hotel</a>.</span>
           </section>
         )}
-        <p className="note">Need more than 3 rooms? <a href={`mailto:${EMAIL}`} style={{ textDecoration: "underline" }}>Email us</a>.</p>
+        <p className="note">Need more than 3 rooms? <a href={`mailto:${EMAIL}`} className="tl">Email us</a>.</p>
       </main>
     </>
   );

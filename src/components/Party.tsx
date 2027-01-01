@@ -35,7 +35,7 @@ export default function Party({ maxKids = 5, groupHref, max, adults, ages, setAd
         ))}
       </div>}
       {ages.includes(-1) && <div className="err">Choose each child’s age to continue.</div>}
-      {groupHref && (adults + ages.length >= max || ages.length >= maxKids) && <div role="status">Limit reached. <a href={groupHref} style={{ color: "var(--terra)", textDecoration: "underline" }}>Book as a group →</a></div>}
+      {groupHref && (adults + ages.length >= max || ages.length >= maxKids) && <div role="status">Limit reached. <a href={groupHref} className="tl">Book as a group →</a></div>}
     </>
   );
 }

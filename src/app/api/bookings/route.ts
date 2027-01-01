@@ -21,7 +21,7 @@ const Body = z.object({
   meals: z.boolean().optional(), inRoomBreakfast: z.boolean().optional(), airport: z.boolean().optional(), chauffeurDays: z.number().int().min(0).max(60).optional(),
   flight: z.string().max(20).optional(), arrival: z.string().max(30).optional(),
   firstName: z.string().trim().min(1).max(60), lastName: z.string().trim().min(1).max(60),
-  email: z.string().email().max(120), phone: z.string().max(20).optional(), notes: z.string().max(500).optional(),
+  email: z.string().email().max(120).toLowerCase(), phone: z.string().max(20).optional(), notes: z.string().max(500).optional(),
 });
 const HOLD_MINUTES = 30;
 const ref = () => "SD-" + Array.from({ length: 6 }, () => "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"[randomInt(32)]).join("");

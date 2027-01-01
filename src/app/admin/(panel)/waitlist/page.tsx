@@ -10,7 +10,7 @@ export default async function Waitlist() {
   return (
     <>
       <h1>Waitlist</h1>
-      <div className="compare"><table>
+      <div className="tw"><table>
         <thead><tr><th>Guest</th><th>Waiting for</th><th>Dates</th><th>Backup booking</th><th>Status</th></tr></thead>
         <tbody>{rows.map(({ w, b, room }) => <tr key={w.id}><th>{b.firstName} {b.lastName}</th><td>{room}</td><td>{dates(b.checkIn, b.checkOut)}</td><td>{b.ref}{b.status !== "paid" && " (not paid)"}</td>
           <td>{w.status === "offered" ? `Offered until ${w.offerExpiresAt?.toLocaleString("en-GB", { timeZone: "Africa/Addis_Ababa", dateStyle: "medium", timeStyle: "short" })}` : "Waiting"}</td></tr>)}</tbody>
