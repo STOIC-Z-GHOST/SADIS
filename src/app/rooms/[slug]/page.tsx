@@ -1,3 +1,4 @@
+import { Estimate } from "@/components/Currency";
 import Carousel from "@/components/Carousel";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -46,7 +47,7 @@ export default async function Room({ params }: { params: Promise<{ slug: string 
             ] as [string, string[]][]).filter(([, l]) => l.length).map(([t, l]) => <div key={t}><h3>{t}</h3><ul>{l.map((x) => <li key={x}>{x}</li>)}</ul></div>)}</div>
           </div>
           <div className="card">
-            <p><b className="price">From {etb(r.baseRate)}</b> / night<br /><span className="note">Before taxes and fees.</span></p>
+            <p><b className="price">From {etb(r.baseRate)}</b> / night<br /><span className="note">Before taxes and fees.</span><Estimate etb={r.baseRate} /></p>
             <Link href={`/book?room=${r.slug}`} className="btn">Check availability</Link>
           </div>
         </div>

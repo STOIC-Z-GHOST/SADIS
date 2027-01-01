@@ -1,3 +1,4 @@
+import { Estimate } from "@/components/Currency";
 import Link from "next/link";
 import Compare from "@/components/Compare";
 import Footer from "@/components/Footer";
@@ -27,7 +28,7 @@ export default async function Rooms() {
               <h2>{r.name}</h2>
               {r.blurb && <p>{r.blurb}</p>}
               <p className="note">{r.bedChoice ? "King or Twin" : "King"}</p>
-              <p><b className="price">From {etb(r.baseRate)}</b> / night<br /><span className="note">Before taxes and fees.</span></p>
+              <p><b className="price">From {etb(r.baseRate)}</b> / night<br /><span className="note">Before taxes and fees.</span><Estimate etb={r.baseRate} /></p>
               <Link href={`/book?room=${r.slug}`} className="btn">Check availability</Link>{" "}
               <Link href={`/rooms/${r.slug}`} className="more">Room details</Link>
             </div>

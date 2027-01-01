@@ -1,4 +1,5 @@
 "use client";
+import { Estimate, useEstimate } from "@/components/Currency";
 import { Suspense, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import Header from "@/components/Header";
@@ -25,6 +26,7 @@ function Checkout() {
   const adults = Math.max(1, guests - ages.length);
   const [c, setC] = useState<Choices>({});
   const [agree, setAgree] = useState(false);
+  const estimate = useEstimate();
   const wait = q.get("wait") ?? undefined;
   const [plan, setPlan] = useState<"flex" | "nonref">("flex");
   const [perks, setPerks] = useState<{ email: string; token: string }>();
@@ -130,15 +132,14 @@ function Checkout() {
               {x.airport && <section className="card">
                 <h2>Airport pickup</h2>
                 <div className="row pickup"><label className="fld">Flight number<input name="flight" maxLength={20} /></label><label className="fld arrival">Arrival date and time<input name="arrival" type="datetime-local" /></label></div>
-                <div className="note">Optional — you can also send flight details later.</div>
+                <div className="note">Optional. You can also send flight details later.</div>
               </section>}
             </>)}
             {ages.some((n) => n < 2) && <section className="card"><label className="ck"><input type="checkbox" name="crib" defaultChecked /> I need a crib for my baby (under 2)</label></section>}
             <section className="card">
               <h2>Booking conditions</h2>
               <Conditions kind={plan === "nonref" && quote && quote.nonrefSaving > 0 ? "nonref" : quote?.holiday ? "holiday" : "flex"} />
-              <label className="ck agree"><input type="checkbox" required checked={agree} onChange={(e) => setAgree(e.target.checked)} /> I agree to the booking conditions</label>
-              <div className="note">How we use your details: <a href="/privacy" target="_blank" rel="noopener" className="tl">privacy policy</a>.</div>
+              <label className="ck agree"><input type="checkbox" required checked={agree} onChange={(e) => setAgree(e.target.checked)} /> <span>I agree to the <a href="/terms" target="_blank">booking conditions</a> and <a href="/privacy" target="_blank">Privacy Policy</a></span></label>
             </section>
             <section className="card">
               <h2>Payment</h2>
@@ -162,13 +163,15 @@ function Checkout() {
                 ) : <div className={`row${l.amount < 0 ? " good" : ""}`} key={i}><span>{l.label}</span><span>{l.amount < 0 ? `−${etb(-l.amount)}` : etb(l.amount)}</span></div>)}
                 <div className="row"><span>Taxes &amp; fees ({Math.round(quote.taxRate * 100)}%)</span><span>{etb(tax)}</span></div>
                 <div className="row" style={{ fontWeight: 500, fontSize: 18 }}><span>Total</span><span>{etb(quote.subtotal + (x?.total ?? 0) + tax)}</span></div>
+                <Estimate etb={quote.subtotal + (x?.total ?? 0) + tax} className="est total" />
               </div>
             </>) : <p className="note" role="status">{limitErr ? "Could not load the room details. Refresh the page to try again." : tooMany ? "" : quote?.error ?? "Loading…"}</p>}
             {tooMany && <div className="err" role="alert">Your group does not fit this choice. <a href={`/group?in=${from}&out=${to}&adults=${adults}&ages=${ages.join(",")}`}>See other room options</a></div>}
             {quote && !quote.error && !quote.available && <div className="err" role="alert">These dates are no longer available. <a href="/book">Choose other dates</a></div>}
             {err && <div className="err" role="alert">{err}</div>}
-            <button className="btn" disabled={bad || busy}>{busy ? "Redirecting to Chapa…" : "Pay with Chapa"}</button>
+            <button className="btn" disabled={bad || busy}>{busy ? "Redirecting to Chapa…" : quote && !quote.error ? `Pay ${etb(quote.subtotal + (x?.total ?? 0) + tax)} with Chapa` : "Pay with Chapa"}</button>
             <div className="note">Your room is held for 30 minutes while you pay.</div>
+            {estimate && <div className="note">You pay in ETB. Your bank sets the final exchange rate.</div>}
           </aside>
         </form>
       </main>

@@ -17,7 +17,7 @@ export default function Login() {
   return (
     <main style={{ minHeight: "100vh", display: "flex", alignItems: "center", justifyContent: "center", padding: 20 }}>
       <form className="card" style={{ width: 400 }} onSubmit={submit}>
-        <div className="logo"><b>፮</b><i /><span>SADIS</span></div>
+        <div className="logo"><b>፮</b><span>SADIS</span></div>
         <h2>Staff sign in</h2>
         <label className="fld">Email<input name="email" type="email" required autoComplete="username" /></label>
         <label className="fld">Password<input name="password" type="password" required autoComplete="current-password" /></label>

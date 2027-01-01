@@ -9,7 +9,7 @@ export default async function Panel({ children }: { children: React.ReactNode })
   if (!(await currentStaff())) redirect("/admin/login");
   return (
     <div className="adm">
-      <aside><div className="logo"><b>፮</b><i /><span>SADIS</span></div><AdminNav /></aside>
+      <aside><div className="logo"><b>፮</b><span>SADIS</span></div><AdminNav /></aside>
       <main>{children}</main>
     </div>
   );

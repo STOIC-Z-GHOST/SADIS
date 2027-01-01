@@ -1,4 +1,5 @@
 "use client";
+import { Estimate } from "@/components/Currency";
 import { Suspense, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Header from "@/components/Header";
@@ -57,7 +58,7 @@ function Group() {
             <section className="card" key={o.slugs.join()} style={{ marginTop: 16, gap: 8 }}>
               <h2 style={{ fontSize: 20 }}>{label(o.names)}</h2>
               <div className="note">{o.slugs.length} {o.slugs.length === 1 ? "room" : "rooms"} · before taxes</div>
-              <div className="row" style={{ alignItems: "center" }}><b>{etb(o.perNight)} / night</b><button className="btn" style={{ padding: "0 24px" }} onClick={() => go(o.slugs)}>Select</button></div>
+              <div className="row" style={{ alignItems: "center" }}><div><b>{etb(o.perNight)} / night</b><Estimate etb={o.perNight} /></div><button className="btn" style={{ padding: "0 24px" }} onClick={() => go(o.slugs)}>Select</button></div>
             </section>
           ))}
           <label className="ck" style={{ marginTop: 16 }}><input type="checkbox" checked={close} onChange={(e) => setClose(e.target.checked)} />Ask for rooms close together</label>

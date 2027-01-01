@@ -1,3 +1,4 @@
+import { Estimate } from "@/components/Currency";
 import Image from "next/image";
 import Link from "next/link";
 import Header from "@/components/Header";
@@ -56,7 +57,7 @@ export default async function Home() {
           <div className="copy">
             <h2>Rooms &amp; suites</h2>
             <p>Rooms and suites for every kind of stay, from the Classic Room to the Presidential Suite.</p>
-            {fromRate !== null && <p>Rooms from <b>{etb(fromRate)}</b> / night, before taxes.</p>}
+            {fromRate !== null && <p>Rooms from <b>{etb(fromRate)}</b> / night, before taxes.<Estimate etb={fromRate} /></p>}
             <Link href="/rooms" className="btn">View rooms</Link>
           </div>
         </section>

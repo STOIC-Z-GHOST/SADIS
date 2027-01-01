@@ -1,4 +1,4 @@
-import { pgTable, pgEnum, serial, text, integer, boolean, date, timestamp, uuid, primaryKey, jsonb } from "drizzle-orm/pg-core";
+import { pgTable, pgEnum, serial, text, integer, boolean, date, timestamp, uuid, primaryKey, jsonb, doublePrecision } from "drizzle-orm/pg-core";
 import type { Extras } from "../lib/perks";
 
 export const seasonKind = pgEnum("season_kind", ["high", "peak"]);
@@ -143,4 +143,13 @@ export const bookings = pgTable("bookings", {
   status: bookingStatus("status").notNull().default("pending"),
   holdExpiresAt: timestamp("hold_expires_at", { withTimezone: true }).notNull(),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+// The last good exchange rate (one row): 1 ETB in each currency. For estimates only.
+export const fxRates = pgTable("fx_rates", {
+  id: integer("id").primaryKey(),
+  usd: doublePrecision("usd").notNull(),
+  gbp: doublePrecision("gbp").notNull(),
+  source: text("source").notNull(),
+  fetchedAt: timestamp("fetched_at", { withTimezone: true }).notNull(),
 });

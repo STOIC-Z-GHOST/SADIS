@@ -29,7 +29,7 @@ export function renderConfirmation(d: ConfirmationData) {
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#F6F0E4"><tr><td align="center" style="padding:24px 12px">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px">
 <tr><td style="height:10px;background:#9C3F22"></td></tr>
-<tr><td style="padding:24px 8px 8px;font-family:Georgia,serif;font-size:22px;letter-spacing:6px"><span style="font-family:'Noto Serif Ethiopic',Georgia,serif;color:#9C3F22;font-size:28px;letter-spacing:0">፮</span> &nbsp;|&nbsp; SADIS</td></tr>
+<tr><td style="padding:24px 8px 8px;font-family:Georgia,serif;font-size:22px;letter-spacing:6px"><span style="font-family:'Noto Serif Ethiopic',Georgia,serif;color:#9C3F22;font-size:28px;letter-spacing:0">፮</span> &nbsp;&nbsp; SADIS</td></tr>
 <tr><td style="background:#ffffff;border-radius:12px;padding:28px">
 <h1 style="margin:0 0 12px;font-family:Georgia,serif;font-weight:normal;font-size:28px">Your booking is confirmed</h1>
 <p style="margin:0 0 20px;font-size:16px;line-height:1.5">Hello ${esc(d.firstName)}, thank you for booking with us. We look forward to welcoming you.</p>

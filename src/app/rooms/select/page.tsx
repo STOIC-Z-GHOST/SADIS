@@ -1,4 +1,5 @@
 "use client";
+import { Estimate } from "@/components/Currency";
 import { Suspense, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Header from "@/components/Header";
@@ -74,7 +75,7 @@ function Select() {
                   </div>
                   <div className="note good">Breakfast included</div>
                   <div className="row" style={{ alignItems: "flex-end", marginTop: "auto" }}>
-                    <div><div className="w">{r.available ? "FROM" : r.tooSmall ? `${r.why}. CHOOSE A LARGER SUITE OR 2 ROOMS` : "SOLD OUT FOR THESE DATES"}</div>{r.available && <div style={{ font: "500 20px var(--font-boska),serif", color: "inherit" }}>{r.avgRate.toLocaleString("en-US")} <span className="note">ETB / night</span></div>}</div>
+                    <div><div className="w">{r.available ? "FROM" : r.tooSmall ? `${r.why}. CHOOSE A LARGER SUITE OR 2 ROOMS` : "SOLD OUT FOR THESE DATES"}</div>{r.available && <div style={{ font: "500 20px var(--font-boska),serif", color: "inherit" }}>{r.avgRate.toLocaleString("en-US")} <span className="note">ETB / night</span><Estimate etb={r.avgRate} /></div>}</div>
                     {!r.open && !r.tooSmall && from && Date.now() < before(from, 2)
                       ? <button className="pick" onClick={() => { setWaitFor(r.slug); setSel(undefined); }}>{waitFor === r.slug ? "Waiting ✓" : "Join waitlist"}</button>
                       : <button className="pick" disabled={!r.available} onClick={() => setSel(r.slug)}>{on ? "Selected ✓" : "Select"}</button>}
@@ -98,7 +99,7 @@ function Select() {
                     <label className="ck"><input type="checkbox" checked={connect === k} onChange={(e) => { setConnect(e.target.checked ? k : undefined); if (e.target.checked) setSel(k); }} /> Request connecting rooms</label>
                     <div className="note">Subject to availability, not guaranteed.</div>
                     <div className="row" style={{ alignItems: "flex-end", marginTop: "auto" }}>
-                      <div><div className="w">FROM</div><div style={{ font: "500 20px var(--font-boska),serif", color: "inherit" }}>{p.perNight.toLocaleString("en-US")} <span className="note">ETB / night</span></div></div>
+                      <div><div className="w">FROM</div><div style={{ font: "500 20px var(--font-boska),serif", color: "inherit" }}>{p.perNight.toLocaleString("en-US")} <span className="note">ETB / night</span><Estimate etb={p.perNight} /></div></div>
                       <button className="pick" onClick={() => { setSel(k); if (connect !== k) setConnect(undefined); }}>{sel === k ? "Selected ✓" : "Select both"}</button>
                     </div>
                   </div>
@@ -112,7 +113,7 @@ function Select() {
         <div className="bar" role="region" aria-label="Your selection">
           <div style={{ fontSize: 15 }}>{pairName(pair)} · Breakfast included</div>
           <div style={{ display: "flex", alignItems: "center", gap: 24 }}>
-            <span style={{ font: "500 22px var(--font-boska),serif", color: "inherit" }}>{etb(pair.total)}</span>
+            <span style={{ font: "500 22px var(--font-boska),serif", color: "inherit" }}>{etb(pair.total)}<Estimate etb={pair.total} /></span>
             <button className="btn" onClick={() => router.push(`/checkout?room=${pair.a}&room2=${pair.b}&in=${from}&out=${to}&guests=${guests}&ages=${ages}&connect=${connect === sel ? 1 : 0}`)}>Continue to details</button>
           </div>
         </div>
@@ -121,7 +122,7 @@ function Select() {
         <div className="bar" role="region" aria-label="Your selection">
           <div style={{ fontSize: 15 }}>{chosen.name}{chosen.bedChoice ? ` · ${o.bed === "king" ? "King" : "Twin"} bed` : ""} · Breakfast included</div>
           <div style={{ display: "flex", alignItems: "center", gap: 24 }}>
-            <span style={{ font: "500 22px var(--font-boska),serif", color: "inherit" }}>{etb(total)}</span>
+            <span style={{ font: "500 22px var(--font-boska),serif", color: "inherit" }}>{etb(total)}<Estimate etb={total} /></span>
             <button className="btn" onClick={() => router.push(`/checkout?room=${chosen.slug}&in=${from}&out=${to}&guests=${guests}&ages=${q.get("ages") ?? ""}&bed=${o.bed}${waitFor && waitFor !== chosen!.slug ? `&wait=${waitFor}` : ""}`)}>Continue to details</button>
           </div>
         </div>

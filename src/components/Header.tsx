@@ -1,4 +1,5 @@
 "use client";
+import { CurrencySwitch } from "@/components/Currency";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
@@ -13,8 +14,8 @@ export default function Header() {
     <>
       <div className="stripe" />
       <div className="nav top-nav" onKeyDown={(e) => e.key === "Escape" && setOpen(false)}>
-        <Link href="/" className="logo" aria-label="Sadis home"><b>፮</b><i /><span>SADIS</span></Link>
-        <nav id="menu" className={open ? "links open" : "links"}>{LINKS.map(([href, t]) => <Link key={href} href={href} onClick={() => setOpen(false)}>{t}</Link>)}</nav>
+        <Link href="/" className="logo" aria-label="Sadis home"><b>፮</b><span>SADIS</span></Link>
+        <nav id="menu" className={open ? "links open" : "links"}>{LINKS.map(([href, t]) => <Link key={href} href={href} onClick={() => setOpen(false)}>{t}</Link>)}<CurrencySwitch /></nav>
         <Link href="/book" className="btn cta">Book now</Link>
         <button type="button" className="burger" aria-label={open ? "Close menu" : "Open menu"} aria-expanded={open} aria-controls="menu" onClick={() => setOpen(!open)}>{open ? "×" : "☰"}</button>
       </div>

@@ -10,7 +10,7 @@ const SECTIONS: [string, string][] = [
   ["What we collect", "Your name, email and phone number, your dates and room, anything you write in special requests, children's ages, a crib request, flight details for airport pickup, your room number and food orders, and your booking history."],
   ["Why we use it", "To make and manage your booking, take payment, send confirmations and codes, arrange cars and meals, check returning-guest perks and keep accounts."],
   ["Who handles it for us", "Chapa processes payments; we do not receive or store your card or mobile money details. Resend delivers our emails. Vercel hosts the website and Neon stores the database. These services may process data outside Ethiopia."],
-  ["Maps and cookies", "The homepage shows a Google map, so Google receives your visit to that page. We use a sign-in cookie for My stay that lasts one hour, and one for staff. We do not use advertising cookies."],
+  ["Maps and cookies", "The homepage shows a Google map, so Google receives your visit to that page. We use a sign-in cookie for My stay that lasts one hour, and one for staff. We do not use advertising cookies. If you choose a currency, your browser remembers it."],
   ["How long we keep it", "For as long as we need it for your stay, and longer where accounting or legal rules require."],
   ["Your choices", "You can ask to see, correct or delete your information. We may need to keep some records that the law requires."],
 ];
