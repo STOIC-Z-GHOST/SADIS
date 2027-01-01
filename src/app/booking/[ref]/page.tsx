@@ -8,6 +8,7 @@ import { etb, long } from "@/lib/fmt";
 import Header from "@/components/Header";
 
 export const dynamic = "force-dynamic";
+export const metadata = { title: "Your booking · Sadis", robots: { index: false, follow: false } };
 const load = (ref: string) =>
   db.select({ b: bookings, room: roomTypes.name }).from(bookings).innerJoin(roomTypes, eq(roomTypes.id, bookings.roomTypeId)).where(eq(bookings.ref, ref)).then((r) => r[0]);
 

@@ -48,7 +48,7 @@ export default async function MyStay() {
             </div>}
             {s.canCancel && <div className="card">
               <h3>Need to cancel?</h3>
-              <p><b>{CANCEL[s.kind][0]}.</b> {s.kind === "flex" && s.refund === s.total && <>Free until <b>{s.deadline.toLocaleString("en-GB", { timeZone: "Africa/Addis_Ababa", day: "numeric", month: "short", hour: "numeric", minute: "2-digit", hour12: true })}</b> Addis time. </>}If you cancel now, your refund is <b>{etb(s.refund)}</b>{s.refund > 0 && ", sent within 10 business days"}.{s.rows.length > 1 && " Both rooms are cancelled together."}</p>
+              <p><b>{CANCEL[s.kind][0]}.</b> {s.kind === "flex" && s.refund === s.total && <>Free until <b>{s.deadline.toLocaleString("en-GB", { timeZone: "Africa/Addis_Ababa", day: "numeric", month: "short", hour: "numeric", minute: "2-digit", hour12: true })}</b> Addis time. </>}If you cancel now, your refund is <b>{etb(s.refund)}</b>{s.refund > 0 && ", sent within 10 business days"}.{s.rows.length > 1 && " All rooms are cancelled together."}</p>
               <Link className="more" href="/terms">Full cancellation rules</Link>
               <Action action="cancel" button="Cancel booking" confirm="This cannot be undone." />
               <p className="note">To change dates, contact reservations.</p>

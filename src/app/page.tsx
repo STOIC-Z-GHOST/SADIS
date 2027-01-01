@@ -16,6 +16,7 @@ export const dynamic = "force-dynamic"; // offers follow the dashboard
 const AMENITIES = [["Wi-Fi", "Free in all rooms"], ["Breakfast", "Free, 6:30 – 10:30"], ["Airport transfer", "Free on 3+ nights and in suites"], ["Parking", "Free for guests"], ["Fitness room", "Open daily"], ["Front desk", "24 hours"], ["Laundry", "Same-day"], ["Meeting room", "Up to 10 people"]];
 const KNOW = [["Check-in and check-out", "Check in from 2:00 PM. Check out by 12:00 noon."], ["Cancellation", "Free up to 48 hours before check-in; holiday dates have their own rule. Cancel under My stay."], ["Payment", "Pay with Chapa: mobile money, bank or card."], ["Children", "Children under the age of 5 eat free, and ages 5–11 pay half price."]];
 
+export const metadata = { title: "Hotel in Addis Ababa · Sadis" };
 export default async function Home() {
   const offers = await loadOffers(db).then((all) => all.filter((o) => o.kind !== "weekend_breakfast")).catch((e) => { console.error("offers query failed:", e); return []; });
   return (
@@ -42,9 +43,9 @@ export default async function Home() {
             <div className="deals">
               {offers.map((o) => <div key={o.id}><h3>{o.title}</h3><p>{describe(o)}</p></div>)}
               <div><h3>Weekend brunch</h3><p>Brunch until 2 PM. 3 PM Sunday checkout for suites, 3+ nights and returning guests.</p></div>
-              <div><h3>Returning guests</h3><p>After three stays, every fifth night is free. Claim it at checkout with your email.</p></div>
+              <div><h3>Returning guests</h3><p>After three stays, your cheapest night in every five is free. Claim it at checkout with your email.</p></div>
             </div>
-            <p className="small">Discounts are applied automatically at checkout.</p>
+            <p className="small">Room offers apply automatically.</p>
           </div>
         </section>
         <section className="split">

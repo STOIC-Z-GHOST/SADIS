@@ -1,5 +1,5 @@
 // Rules for "My stay": who is signed in, what they may ask for, and cancelling.
-import { and, eq, inArray } from "drizzle-orm";
+import { and, eq, inArray, or } from "drizzle-orm";
 import { cookies } from "next/headers";
 import { db } from "@/db";
 import { bookings, guestRequests, roomTypes, waitlist } from "@/db/schema";
@@ -15,9 +15,15 @@ export async function currentStay() {
   if (!value?.startsWith("stay:")) return null;
   const [first] = await db.select().from(bookings).where(eq(bookings.ref, value.slice(5)));
   if (!first) return null;
-  const rows = await db.select({ b: bookings, room: roomTypes.name, slug: roomTypes.slug }).from(bookings).innerJoin(roomTypes, eq(bookings.roomTypeId, roomTypes.id))
-    .where(first.groupRef ? eq(bookings.groupRef, first.groupRef) : eq(bookings.id, first.id));
-  rows.sort((a, z) => Number(z.b.ref === (first.groupRef ?? first.ref)) - Number(a.b.ref === (first.groupRef ?? first.ref)));
+  // A main room that was moved or refunded leaves its group, but its code must still find the other paid rooms.
+  const group = first.groupRef ?? first.ref;
+  let rows = await db.select({ b: bookings, room: roomTypes.name, slug: roomTypes.slug }).from(bookings).innerJoin(roomTypes, eq(bookings.roomTypeId, roomTypes.id))
+    .where(or(eq(bookings.id, first.id), eq(bookings.groupRef, group)));
+  if (!first.groupRef && first.status !== "paid") {
+    const others = rows.filter((r) => r.b.id !== first.id && r.b.status === "paid");
+    if (others.length) rows = others;
+  }
+  rows.sort((a, z) => Number(z.b.ref === group) - Number(a.b.ref === group));
   const main = rows[0].b;
   const paid = rows.every((r) => r.b.status === "paid");
   const nights = (Date.parse(main.checkOut) - Date.parse(main.checkIn)) / 86_400_000;

@@ -13,6 +13,12 @@ import { infoOf, limitText } from "@/lib/room-info";
 
 export const dynamic = "force-dynamic";
 
+export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }) {
+  const { slug } = await params;
+  const r = (await orderedRoomTypes(db)).find((x) => x.slug === slug);
+  return { title: `${r?.name ?? "Room"} · Sadis` };
+}
+
 export default async function Room({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
   const r = (await orderedRoomTypes(db)).find((x) => x.slug === slug);

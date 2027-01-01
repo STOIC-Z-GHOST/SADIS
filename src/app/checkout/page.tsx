@@ -8,6 +8,7 @@ import HolidayTerms from "@/components/HolidayTerms";
 import More from "@/components/More";
 import Conditions from "@/components/Conditions";
 import type { Tier } from "@/lib/tier";
+import { before } from "@/lib/rates";
 import { etb, stay } from "@/lib/fmt";
 import { weekendPerks } from "@/lib/weekend";
 import { splitRooms, type Info } from "@/lib/room-info";
@@ -73,6 +74,8 @@ function Checkout() {
     setErr(j.error ?? "Something went wrong. Please try again."); setBusy(false);
   }
 
+  // When nothing would come back, the rate must not be called flexible.
+  const noRefund = !quote || quote.error ? "" : quote.holiday ? (Date.now() > before(from, 7) ? "7 days" : "") : quote.nights === 1 && Date.now() > before(from, 2) ? "48 hours" : "";
   const tooMany = !!limits && !parts;
   const roomsUrl = room3 || guests > 8 ? `/group?in=${from}&out=${to}&adults=${adults}&ages=${ages.join(",")}` : `/rooms/select?in=${from}&out=${to}&guests=${guests}&ages=${ages.join(",")}&room=${room}`;
   const bad = !quote || !!quote.error || !quote.available || !parts;
@@ -103,8 +106,8 @@ function Checkout() {
             {wait && <section className="card"><h2>Waitlist</h2><div>This room is your backup. If the {ROOM_DEFS.find((r) => r.slug === wait)?.name ?? "other room"} becomes free, we email you and hold it for 6 hours. Free to join, not guaranteed.</div></section>}
             {quote && !quote.error && <section className="card">
               <h2>Your rate</h2>
-              <label className="ck"><input type="radio" name="plan" checked={plan === "flex"} onChange={() => setPlan("flex")} /><span><b>{quote.holiday ? "Flexible, holiday rule" : "Flexible"}</b><br />{!quote.holiday && <span className="note">Free cancellation until 48 hours before check-in, then the first night is charged.</span>}</span></label>
-              {quote.holiday && <HolidayTerms from={from} />}
+              <label className="ck"><input type="radio" name="plan" checked={plan === "flex"} onChange={() => setPlan("flex")} /><span><b>{noRefund ? (quote.holiday ? "Holiday rate" : "Standard rate") : quote.holiday ? "Flexible, holiday rule" : "Flexible"}</b><br />{noRefund ? <span className="note">No refund: check-in is less than {noRefund} away.</span> : !quote.holiday && <span className="note">Free cancellation until 48 hours before check-in, then the first night is charged.</span>}</span></label>
+              {quote.holiday && !noRefund && <HolidayTerms from={from} />}
               {!wait && quote.nonrefSaving > 0 && <label className="ck"><input type="radio" name="plan" checked={plan === "nonref"} onChange={() => setPlan("nonref")} /><span><b>Non-refundable, save {etb(quote.nonrefSaving)} more</b><br /><span className="note">No refund if you cancel or do not arrive.</span></span></label>}
             </section>}
             <PerksBox unlocked={!!perks} onUnlock={(email, token) => setPerks({ email, token })} />

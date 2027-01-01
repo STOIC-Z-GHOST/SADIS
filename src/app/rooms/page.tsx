@@ -10,6 +10,7 @@ import { etb } from "@/lib/fmt";
 
 export const dynamic = "force-dynamic"; // names, descriptions and prices follow the dashboard
 
+export const metadata = { title: "Rooms and suites · Sadis" };
 export default async function Rooms() {
   // If the database is unreachable the page still loads, just without rooms.
   let failed = false;

@@ -3,7 +3,8 @@ import { Suspense, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Header from "@/components/Header";
 import Party from "@/components/Party";
-import { etb } from "@/lib/fmt";
+import Calendar from "@/components/Calendar";
+import { etb, stay } from "@/lib/fmt";
 import { agesFrom } from "@/lib/perks";
 
 type Result = { options: { slugs: string[]; names: string[]; perNight: number }[]; smaller: { adults: number; ages: number[] } | null };
@@ -21,7 +22,6 @@ function Group() {
   const [close, setClose] = useState(false);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
-  const today = new Date(Date.now() + 3 * 3_600_000).toISOString().slice(0, 10);
   const change = <T,>(set: (v: T) => void) => (v: T) => { set(v); setRes(undefined); };
 
   async function check(a = adults, k = ages) {
@@ -44,9 +44,9 @@ function Group() {
       <Header />
       <main className="wrap" style={{ maxWidth: 560 }}>
         <h1>Group booking</h1>
-        <section className="card">
-          <label className="fld">Check-in<input type="date" min={today} value={from} onChange={(e) => change(setFrom)(e.target.value)} /></label>
-          <label className="fld">Check-out<input type="date" min={from || today} value={to} onChange={(e) => change(setTo)(e.target.value)} /></label>
+        <Calendar from={from || undefined} to={to || undefined} onChange={(f, t) => { setFrom(f); setTo(t ?? ""); setRes(undefined); setErr(""); }} />
+        <section className="card" style={{ marginTop: 16 }}>
+          <div className="note">{from && to ? stay(from, to) : from ? "Now pick your check-out date." : "Pick your check-in date."}</div>
           <Party max={24 + ages.length} maxKids={12} adults={adults} ages={ages} setAdults={change(setAdults)} setAges={change(setAges)} />
           <button className="btn" disabled={busy} onClick={() => check()}>{busy ? "Checking…" : "Check"}</button>
           {err && <div className="err" role="alert">{err}</div>}

@@ -5,7 +5,11 @@ import "./globals.css";
 
 const boska = localFont({ variable: "--font-boska", display: "swap", src: [{ path: "./fonts/boska-400.woff2", weight: "400" }, { path: "./fonts/boska-500.woff2", weight: "500" }] });
 const switzer = localFont({ variable: "--font-switzer", display: "swap", src: [{ path: "./fonts/switzer-400.woff2", weight: "400" }, { path: "./fonts/switzer-500.woff2", weight: "500" }, { path: "./fonts/switzer-600.woff2", weight: "600" }] });
-export const metadata = { title: "Sadis" };
+export const metadata = {
+  metadataBase: new URL(process.env.SITE_URL || "https://sadis.us.ci"),
+  title: "Sadis",
+  description: "Sadis is a hotel in Addis Ababa. See rooms and suites, check dates and book online.",
+};
 export default function Root({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en" className={`${boska.variable} ${switzer.variable}`}>
