@@ -2,7 +2,7 @@
 import { and, eq, inArray, or } from "drizzle-orm";
 import { cookies } from "next/headers";
 import { db } from "@/db";
-import { bookings, guestRequests, roomTypes, waitlist } from "@/db/schema";
+import { bookings, guestRequests, relocations, roomTypes, waitlist } from "@/db/schema";
 import { before, kindOf, refundFor, type Policy } from "./rates";
 import { perksOf } from "./booking-perks";
 import { todayInAddis } from "./data";
@@ -13,8 +13,18 @@ export const COOKIE = "stay"; // signed "stay:REF", one hour
 export async function currentStay() {
   const value = emailFromToken((await cookies()).get(COOKIE)?.value);
   if (!value?.startsWith("stay:")) return null;
-  const [first] = await db.select().from(bookings).where(eq(bookings.ref, value.slice(5)));
+  let [first] = await db.select().from(bookings).where(eq(bookings.ref, value.slice(5)));
   if (!first) return null;
+  // A code whose booking was replaced (waitlist upgrade or room move) opens the new booking.
+  for (let i = 0; i < 3 && first.status !== "paid"; i++) {
+    const [up] = await db.select({ ref: waitlist.offeredRef }).from(waitlist).where(and(eq(waitlist.backupRef, first.ref), eq(waitlist.status, "done")));
+    const [moved] = await db.select({ ref: relocations.newRef }).from(relocations).where(and(eq(relocations.ref, first.ref), eq(relocations.status, "moved")));
+    const next = up?.ref ?? moved?.ref;
+    if (!next) break;
+    const [row] = await db.select().from(bookings).where(eq(bookings.ref, next));
+    if (!row || row.status === "pending") break;
+    first = row;
+  }
   // A main room that was moved or refunded leaves its group, but its code must still find the other paid rooms.
   const group = first.groupRef ?? first.ref;
   let rows = await db.select({ b: bookings, room: roomTypes.name, slug: roomTypes.slug }).from(bookings).innerJoin(roomTypes, eq(bookings.roomTypeId, roomTypes.id))
