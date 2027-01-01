@@ -7,10 +7,11 @@ import { FAQ } from "@/lib/faq";
 import Slider from "@/components/Slider";
 import { GALLERY, DINING, PHOTOS } from "@/lib/photos";
 import { db } from "@/db";
-import { loadOffers } from "@/lib/data";
+import { loadOffers, orderedRoomTypes } from "@/lib/data";
+import { etb } from "@/lib/fmt";
 import { describe } from "@/lib/offers";
 
-export const dynamic = "force-dynamic"; // offers follow the dashboard
+export const dynamic = "force-dynamic"; // offers and prices follow the dashboard
 
 // SAMPLE details: keep only what the hotel really offers.
 const AMENITIES = [["Wi-Fi", "Free in all rooms"], ["Breakfast", "Free, 6:30 – 10:30"], ["Airport transfer", "Free on 3+ nights and in suites"], ["Parking", "Free for guests"], ["Fitness room", "Open daily"], ["Front desk", "24 hours"], ["Laundry", "Same-day"], ["Meeting room", "Up to 10 people"]];
@@ -19,6 +20,8 @@ const KNOW = [["Check-in and check-out", "Check in from 2:00 PM. Check out by 12
 export const metadata = { title: "Hotel in Addis Ababa · Sadis" };
 export default async function Home() {
   const offers = await loadOffers(db).then((all) => all.filter((o) => o.kind !== "weekend_breakfast")).catch((e) => { console.error("offers query failed:", e); return []; });
+  // Lowest nightly rate among the rooms guests can see. No line if it cannot be loaded.
+  const fromRate = await orderedRoomTypes(db).then((rooms) => (rooms.length ? Math.min(...rooms.map((r) => r.baseRate)) : null)).catch((e) => { console.error("rooms query failed:", e); return null; });
   return (
     <>
       <Header />
@@ -53,6 +56,7 @@ export default async function Home() {
           <div className="copy">
             <h2>Rooms &amp; suites</h2>
             <p>Rooms and suites for every kind of stay, from the Classic Room to the Presidential Suite.</p>
+            {fromRate !== null && <p>Rooms from <b>{etb(fromRate)}</b> / night, before taxes.</p>}
             <Link href="/rooms" className="btn">View rooms</Link>
           </div>
         </section>

@@ -1,12 +1,11 @@
 "use client";
 import { useEffect, useState } from "react";
-import { etb } from "@/lib/fmt";
 
 type Day = { date: string; rate: number; kind: "low" | "high" | "peak"; soldOut: boolean; past: boolean };
 const shift = (m: string, k: number) => new Date(Date.UTC(+m.slice(0, 4), +m.slice(5) - 1 + k, 1)).toISOString().slice(0, 7);
 const nowMonth = () => new Date(Date.now() + 3 * 3600e3).toISOString().slice(0, 7);
 
-// Availability calendar with nightly prices. First tap is check-in, a later one is check-out.
+// Availability calendar with holiday dates highlighted. First tap is check-in, a later one is check-out.
 export default function Calendar({ room = "", from, to, onChange, onRoom }: { room?: string; from?: string; to?: string; onChange: (from: string, to?: string) => void; onRoom?: (r?: { slug: string; name: string }) => void }) {
   const [month, setMonth] = useState(from?.slice(0, 7) || nowMonth());
   const [days, setDays] = useState<Day[]>([]);
@@ -40,8 +39,8 @@ export default function Calendar({ room = "", from, to, onChange, onRoom }: { ro
                 const cls = ["d", d.kind !== "low" && "high", d.soldOut && "out", d.past && "past", inRange && "sel"].filter(Boolean).join(" ");
                 return (
                   <button key={d.date} className={cls} disabled={disabled} onClick={() => pick(d)} style={i === 0 ? { gridColumnStart: lead + 1 } : undefined}
-                    aria-label={`${d.date}, ${d.soldOut ? "fully booked" : (d.kind === "low" ? "available" : "holiday rates") + ", from " + etb(d.rate)}`}>
-                    <span>{+d.date.slice(8)}</span>{!d.past && !d.soldOut && <small>{+(d.rate / 1000).toFixed(1)}k</small>}
+                    aria-label={`${d.date}, ${d.soldOut ? "fully booked" : (d.kind === "low" ? "available" : "holiday rates")}`}>
+                    <span>{+d.date.slice(8)}</span>
                   </button>
                 );
               })}
@@ -49,7 +48,7 @@ export default function Calendar({ room = "", from, to, onChange, onRoom }: { ro
             {loadErr && <div className="err" role="alert">{loadErr}</div>}
             <div style={{ display: "flex", gap: 24, flexWrap: "wrap" }}>
               {[["#fff", "Available"], ["#F3DFA8", "Holiday rates"], ["#ece4d6", "Fully booked"]].map(([c, t]) => <div className="k" key={t}><i style={{ background: c }} />{t}</div>)}
-              <div className="note">Lowest nightly rate in ETB (k = thousand).</div>
+              <div className="note">Highlighted dates have higher holiday rates.</div>
             </div>
     </section>
   );
