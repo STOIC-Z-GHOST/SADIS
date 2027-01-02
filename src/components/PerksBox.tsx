@@ -24,7 +24,7 @@ export default function PerksBox({ unlocked, onUnlock }: { unlocked: boolean; on
       <label className="fld">Email you booked with<input type="email" value={email} onChange={(e) => { setEmail(e.target.value); setSent(false); }} onKeyDown={enter(send)} /></label>
       <button type="button" className="btn" disabled={!email.includes("@")} onClick={send}>{sent ? "Send a new code" : "Send code"}</button>
       {sent && <>
-        <div className="note">If this email qualifies, we have sent a 6-digit code. It lasts 10 minutes. A new code can be sent after a minute.</div>
+        <div className="note">If this email qualifies, we have sent a 6-digit code. It lasts 10 minutes. A new code can be sent after a minute. Nothing after a few minutes? Check your spam folder, and check your email address for typos.</div>
         <label className="fld">Code<input inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))} onKeyDown={enter(verify)} /></label>
         <button type="button" className="btn" disabled={code.length !== 6} onClick={verify}>Unlock perks</button>
       </>}

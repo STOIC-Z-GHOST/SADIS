@@ -16,7 +16,7 @@ export async function settle(txRef: string) {
   if (!b) return "unknown";
   if (b.status === "paid" || b.status === "review" || b.cancelledAt) return b.status;
   const v = await verify(b.txRef);
-  if (v.status !== "success") return b.status;
+  if (v.status !== "success") { console.warn(`Chapa verify for ${b.ref}: ${v.status}`); return b.status; }
   const rows = b.groupRef ? await db.select().from(bookings).where(eq(bookings.groupRef, b.groupRef)) : [b];
   const ids = rows.map((r) => r.id);
   if (v.amount !== rows.reduce((t, r) => t + r.total - r.credit, 0) || v.currency !== "ETB") {

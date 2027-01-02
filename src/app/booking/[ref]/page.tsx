@@ -4,7 +4,10 @@ import { and, eq, ne } from "drizzle-orm";
 import { db } from "@/db";
 import { bookings, roomTypes } from "@/db/schema";
 import { settle } from "@/lib/settle";
-import { etb, long } from "@/lib/fmt";
+import { etb, long, short } from "@/lib/fmt";
+import { conditionsFor } from "@/lib/policy";
+import { kindOf } from "@/lib/rates";
+import Recheck from "./Recheck";
 import Header from "@/components/Header";
 
 export const dynamic = "force-dynamic";
@@ -23,8 +26,9 @@ function Receipt({ title, x, offers, total }: { title: string; x: Extras | null;
   );
 }
 
-export default async function Booking({ params }: { params: Promise<{ ref: string }> }) {
+export default async function Booking({ params, searchParams }: { params: Promise<{ ref: string }>; searchParams: Promise<{ full?: string }> }) {
   const { ref } = await params;
+  const full = (await searchParams).full === "1";
   let row = await load(ref);
   if (!row) notFound();
   if (row.b.status === "pending") { await settle(row.b.txRef).catch(() => {}); row = (await load(ref))!; }
@@ -32,6 +36,7 @@ export default async function Booking({ params }: { params: Promise<{ ref: strin
   const others = b.groupRef && b.extras?.partner
     ? await db.select({ b: bookings, room: roomTypes.name }).from(bookings).innerJoin(roomTypes, eq(roomTypes.id, bookings.roomTypeId)).where(and(eq(bookings.groupRef, b.groupRef), ne(bookings.ref, b.ref)))
     : [];
+  const allPaid = others.reduce((t, o) => t + o.b.total, b.total);
   const copy = {
     paid: ["Booking confirmed", `Thank you, ${b.firstName}. We look forward to welcoming you.`],
     review: ["We are confirming your booking", `Your payment was received but needs a quick check by our team. We will contact you at ${b.email}.`],
@@ -47,7 +52,14 @@ export default async function Booking({ params }: { params: Promise<{ ref: strin
         <h1>{copy[0]}</h1>
         <section className="card" style={{ marginTop: 24 }}>
           <p style={{ margin: 0 }}>{copy[1]}</p>
-          <div className="sum">
+          {b.status === "pending" && <Recheck />}
+          {!full && <div className="sum">
+            <div className="row"><span>Room{others.length ? "s" : ""}</span><span>{[room, ...others.map((o) => o.room)].join(", ")}</span></div>
+            <div className="row"><span>Dates</span><span>{short(b.checkIn)} to {long(b.checkOut)}</span></div>
+            <div className="row total"><span>{b.status === "paid" ? "Total paid" : "Total"}</span><span>{etb(allPaid)}</span></div>
+            <a className="tl" href={`/booking/${b.ref}?full=1`}>View full receipt and booking conditions</a>
+          </div>}
+          {full && <div className="sum">
             <div className="row"><span>Room</span><span>{room}</span></div>
             <div className="row"><span>Bed</span><span>{b.bedType ? (b.bedType === "twin" ? "Twin (requested)" : "King (requested)") : "King"}</span></div>
             <div className="row"><span>Breakfast</span><span>{b.breakfast ? "Included" : "Not included"}</span></div>
@@ -58,8 +70,9 @@ export default async function Booking({ params }: { params: Promise<{ ref: strin
             <Receipt title={others.length ? `${room} (${b.ref})` : "Price details"} x={b.extras} offers={b.offers} total={b.total} />
             {b.credit > 0 && <div className="row note"><span>Paid with your earlier booking</span><span>{etb(b.credit)}</span></div>}
             {others.map((o) => <Receipt key={o.b.ref} title={`${o.room} (${o.b.ref})`} x={o.b.extras} offers={o.b.offers} total={o.b.total} />)}
-            {others.length > 0 && <div className="row total"><span>Total for all rooms</span><span>{etb(others.reduce((t, o) => t + o.b.total, b.total))}</span></div>}
-          </div>
+            {others.length > 0 && <div className="row total"><span>Total for all rooms</span><span>{etb(allPaid)}</span></div>}
+            <div className="receipt"><h3>Booking conditions</h3>{conditionsFor(b.extras?.policy ? kindOf(b.extras.policy) : "flex").map(([t, v]) => <p key={t} style={{ margin: 0, fontSize: 14 }}><b>{t}</b><br />{v}</p>)}</div>
+          </div>}
           {(b.status === "expired" || b.status === "cancelled") && <a className="btn" href="/book">Choose new dates</a>}
         </section>
       </main>

@@ -61,7 +61,7 @@ function Select() {
         {waitFor && <div className="jump" role="status">Waitlist for {rooms?.find((r) => r.slug === waitFor)?.name}: now pick a backup room to pay for today. <button className="linkbtn" onClick={() => setWaitFor(undefined)}>Remove</button></div>}
         <div className="rg">
           {rooms && [...rooms].sort((a, z) => Number(a.tooSmall) - Number(z.tooSmall)).map((r, i) => {
-            const on = sel === r.slug, op = get(r.slug);
+            const on = r.available && sel === r.slug, op = get(r.slug);
             return (
               <article key={r.slug} className={`rc${on ? " on" : ""}`}>
                 <div className="pic">{(r.photo || PHOTOS[r.slug]) && <img src={r.photo ?? PHOTOS[r.slug].src} alt={r.photo ? r.name : PHOTOS[r.slug].alt} loading={i < 2 ? "eager" : "lazy"} />}</div>
@@ -75,7 +75,7 @@ function Select() {
                   </div>
                   <div className="note good">Breakfast included</div>
                   <div className="row" style={{ alignItems: "flex-end", marginTop: "auto" }}>
-                    <div><div className="w">{r.available ? "FROM" : r.tooSmall ? `${r.why}. CHOOSE A LARGER SUITE OR 2 ROOMS` : "SOLD OUT FOR THESE DATES"}</div>{r.available && <div style={{ font: "500 20px var(--font-boska),serif", color: "inherit" }}>{r.avgRate.toLocaleString("en-US")} <span className="note">ETB / night</span><Estimate etb={r.avgRate} /></div>}</div>
+                    <div><div className={r.tooSmall ? "note" : "w"}>{r.available ? "FROM" : r.tooSmall ? `${r.why}. Choose a larger suite or 2 rooms.` : "SOLD OUT FOR THESE DATES"}</div>{r.available && <div style={{ font: "500 20px var(--font-boska),serif", color: "inherit" }}>{r.avgRate.toLocaleString("en-US")} <span className="note">ETB / night</span><Estimate etb={r.avgRate} /></div>}</div>
                     {!r.open && !r.tooSmall && from && Date.now() < before(from, 2)
                       ? <button className="pick" onClick={() => { setWaitFor(r.slug); setSel(undefined); }}>{waitFor === r.slug ? "Waiting ✓" : "Join waitlist"}</button>
                       : <button className="pick" disabled={!r.available} onClick={() => setSel(r.slug)}>{on ? "Selected ✓" : "Select"}</button>}

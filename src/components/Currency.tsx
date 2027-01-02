@@ -31,7 +31,7 @@ export function CurrencySwitch() {
   return (
     <div className="cur">
       <span className="cur-label">Currency</span>
-      <div className="seg" role="group" aria-label="Currency">
+      <div className="cseg" role="group" aria-label="Currency">
         {CODES.map((c) => <button key={c} type="button" aria-pressed={c === code} onClick={() => pick(c)}>{c}</button>)}
       </div>
     </div>

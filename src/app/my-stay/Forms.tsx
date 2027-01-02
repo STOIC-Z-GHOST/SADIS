@@ -20,7 +20,7 @@ export function SignIn() {
       </form>
       {sent && <form className="card" onSubmit={async (e) => { e.preventDefault(); const m = await call({ action: "open", ref, email, code }); if (m) setErr(m); else location.reload(); }}>
         <h2>Check your email</h2>
-        <div className="note">If the details match a booking, we have sent a 6-digit code. It lasts 10 minutes.</div>
+        <div className="note">If the details match a booking, we have sent a 6-digit code. It lasts 10 minutes. Nothing after a few minutes? Check your spam folder, and check your email address for typos.</div>
         <label className="fld">Code<input inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))} /></label>
         <button className="btn" disabled={code.length !== 6}>Open my stay</button>
       </form>}

@@ -89,7 +89,7 @@ export default function ArrivalForm() {
           <b>{new Date(`${month}-01T00:00:00Z`).toLocaleDateString("en-GB", { month: "long", year: "numeric", timeZone: "UTC" })}</b>
           <button type="button" aria-label="Next month" onClick={() => shift(1)}>›</button>
         </div>
-        <div className="mini">
+        <div className="mgrid">
           {["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"].map((d) => <span key={d}>{d}</span>)}
           {cells.map((d, i) => d
             ? <button type="button" key={d} aria-label={nice(d)} disabled={d < today} className={d === from || d === to ? "s" : from && to && d > from && d < to ? "m" : ""} onClick={() => pick(d)}>{Number(d.slice(8))}</button>
